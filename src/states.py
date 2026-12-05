@@ -127,34 +127,74 @@ class PauseState(BaseState):
         self.game.screen.blit(surf, surf.get_rect(center=(w // 2, h // 2)))
 
 
-class EndScreenState(BaseState):
-    def __init__(self, game, text, color):
-        super().__init__(game)
-        self.text = text
+class EndScreenState:
+    def __init__(self, engine, title, color):
+        self.engine = engine
+        self.title = title
         self.color = color
+        self.font_lg = pygame.font.SysFont("arial", 56, bold=True)
+        self.font_md = pygame.font.SysFont("arial", 32)
+        self.font_sm = pygame.font.SysFont("arial", 24)
+        self.name = ""
+        self.saved = False
+
+    def on_enter(self):
+        self.name = ""
+        self.saved = False
 
     def handle_event(self, event):
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_r:
-                self.game.reset_run()
-                self.game.change_state(GameState.PLAYING)
-            elif event.key == pygame.K_m:
-                self.game.change_state(GameState.MAIN_MENU)
+        if event.type != pygame.KEYDOWN:
+            return
 
-    def draw(self, deltatime):
-        screen = self.game.screen
-        screen.fill("black")
+        if not self.saved:
+            if event.key == pygame.K_BACKSPACE:
+                self.name = self.name[:-1]
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.engine.leaderboard.add_score(self.name, self.engine.score)
+                self.saved = True
+            elif event.unicode.isprintable() and len(self.name) < 12:
+                self.name += event.unicode
+        else:
+            if event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self.engine.reset_run()
+                self.engine.change_state(GameState.PLAYING)
+            elif event.key == pygame.K_ESCAPE:
+                self.engine.change_state(GameState.MAIN_MENU)
+
+    def update(self, dt):
+        pass
+
+    def draw(self, dt):
+        screen = self.engine.screen
         w, h = screen.get_size()
-        f_big = pygame.font.SysFont(None, 60)
-        f_small = pygame.font.SysFont(None, 32)
+        screen.fill((15, 15, 25))
 
-        t1 = f_big.render(self.text, True, self.color)
-        t2 = f_small.render(f"Score: {self.game.score}", True, "white")
-        t3 = f_small.render("R: Retry | M: Main Menu", True, "gray")
+        title_surf = self.font_lg.render(self.title, True, self.color)
+        score_surf = self.font_md.render(f"Score: {self.engine.score}", True, (255, 255, 255))
+        screen.blit(title_surf, title_surf.get_rect(center=(w // 2, h // 6)))
+        screen.blit(score_surf, score_surf.get_rect(center=(w // 2, h // 6 + 65)))
 
-        screen.blit(t1, t1.get_rect(center=(w // 2, h // 2 - 50)))
-        screen.blit(t2, t2.get_rect(center=(w // 2, h // 2)))
-        screen.blit(t3, t3.get_rect(center=(w // 2, h // 2 + 50)))
+        if not self.saved:
+            prompt = self.font_sm.render("Enter your name and press ENTER:", True, (200, 200, 200))
+            screen.blit(prompt, prompt.get_rect(center=(w // 2, h // 2 - 40)))
+
+            box = pygame.Rect(0, 0, 320, 50)
+            box.center = (w // 2, h // 2 + 10)
+            pygame.draw.rect(screen, (255, 255, 255), box, 2, border_radius=6)
+
+            name_surf = self.font_md.render(self.name + "|", True, (255, 220, 0))
+            screen.blit(name_surf, name_surf.get_rect(center=box.center))
+        else:
+            header = self.font_md.render("TOP SCORES", True, (255, 220, 0))
+            screen.blit(header, header.get_rect(center=(w // 2, h // 3 + 20)))
+
+            for i, entry in enumerate(self.engine.leaderboard.entries[:5], start=1):
+                line = f"{i}. {entry['name']} - {entry['score']}"
+                row = self.font_sm.render(line, True, (255, 255, 255))
+                screen.blit(row, row.get_rect(center=(w // 2, h // 3 + 55 + i * 34)))
+
+            hint = self.font_sm.render("ENTER: Play Again  |  ESC: Main Menu", True, (170, 170, 170))
+            screen.blit(hint, hint.get_rect(center=(w // 2, h - 70)))
 
 
 class PlayingState(BaseState):

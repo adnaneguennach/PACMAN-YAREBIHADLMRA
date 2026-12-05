@@ -10,7 +10,34 @@ from src.states import (
     PlayingState,
     TextScreenState,
 )
+import json
+import os
 
+
+class LeaderboardManager:
+    def __init__(self, filepath="leaderboard.json", max_entries=10):
+        self.filepath = filepath
+        self.max_entries = max_entries
+        self.entries = self.load()
+
+    def load(self):
+        if not os.path.exists(self.filepath):
+            return []
+        try:
+            with open(self.filepath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            return sorted(data, key=lambda x: x["score"], reverse=True)[: self.max_entries]
+        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+            return []
+
+    def add_score(self, name, score):
+        clean_name = (name or "").strip()[:12] or "PLAYER"
+        self.entries.append({"name": clean_name, "score": int(score)})
+        self.entries.sort(key=lambda x: x["score"], reverse=True)
+        self.entries = self.entries[: self.max_entries]
+
+        with open(self.filepath, "w", encoding="utf-8") as f:
+            json.dump(self.entries, f, indent=2)
 
 class GameEngine:
     def __init__(self, config_path):
@@ -19,6 +46,7 @@ class GameEngine:
         config_obj = ConfigParser(config_path)
         self.config = config_obj.parsing_data()
         self.config_adapter()
+        self.leaderboard = LeaderboardManager(self.highscore_filename)
 
         self.score = 0
         self.level_rank = 0

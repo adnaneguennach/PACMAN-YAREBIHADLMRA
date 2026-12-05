@@ -77,14 +77,13 @@ class MainMenuState(BaseState):
         f_title = pygame.font.SysFont(None, 64)
         f_item = pygame.font.SysFont(None, 36)
 
-        title = f_title.render("PAC-GAME", True, "yellow")
+        title = f_title.render("PAC-MAN", True, "yellow")
         screen.blit(title, title.get_rect(center=(w // 2, 100)))
 
         for i, option in enumerate(self.options):
-            selected = i == self.index
-            text = f"> {option}" if selected else f"  {option}"
+            selected = (i == self.index)
             color = "yellow" if selected else "white"
-            surf = f_item.render(text, True, color)
+            surf = f_item.render(option, True, color)
             screen.blit(surf, surf.get_rect(center=(w // 2, 220 + i * 50)))
 
 
@@ -93,18 +92,10 @@ class TextScreenState(BaseState):
         super().__init__(game)
         self.title = title
         self.lines = lines
-        self.scroll = 0
-
-    def on_enter(self):
-        self.scroll = 0
 
     def handle_event(self, event):
         if event.type != pygame.KEYDOWN:
             return
-        if event.key in (pygame.K_DOWN, pygame.K_s):
-            self.scroll += 35
-        elif event.key in (pygame.K_UP, pygame.K_w):
-            self.scroll = max(0, self.scroll - 35)
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.game.change_state(GameState.MAIN_MENU)
 
@@ -116,7 +107,7 @@ class TextScreenState(BaseState):
 
         screen.blit(f_title.render(self.title, True, "cyan"), (60, 50))
         for i, line in enumerate(self.lines):
-            y = 130 + i * 40 - self.scroll
+            y = 130 + i * 40
             screen.blit(f_line.render(line, True, "white"), (60, y))
 
 
@@ -129,7 +120,7 @@ class PauseState(BaseState):
                 self.game.change_state(GameState.MAIN_MENU)
 
     def draw(self, deltatime):
-        self.game.states[GameState.PLAYING]._draw(0, self.game)
+        self.game.states[GameState.PLAYING].draw(0)
         font = pygame.font.SysFont(None, 56)
         w, h = self.game.screen.get_size()
         surf = font.render("PAUSED - P: Resume | M: Menu", True, "yellow")
@@ -169,17 +160,19 @@ class EndScreenState(BaseState):
 class PlayingState(BaseState):
     def __init__(self, game):
         super().__init__(game)
-        self.maze = None
-        self.maze_adapter = None
-        self.player = None
-        self.ghosts = []
         self.init_playing(game)
 
     def init_playing(self, game):
         level = game.levels[game.level_rank]
-        walls = MazeGenerator(
-            size=(level["width"], level["height"]), perfect=False, seed=game.seed
-        ).maze
+
+        if game.level_rank == 0:
+            walls = MazeGenerator(
+                size=(level["width"], level["height"]), perfect=False, seed=game.seed
+            ).maze
+        else:
+            walls = MazeGenerator(
+                size=(level["width"], level["height"]), perfect=False
+            ).maze
         self.maze = Maze(walls, CELL_SIZE, game.screen.get_size())
         self.maze_adapter = self.maze
         self.revive_player()
@@ -189,7 +182,6 @@ class PlayingState(BaseState):
         self.player = Player(px, py, 4, self.maze)
         self.ghosts = [Ghost(x, y, 3, self.maze) for x, y in self.maze.corners]
 
-    @property
     def check_win(self):
         if self.maze is None:
             return False
@@ -216,13 +208,13 @@ class PlayingState(BaseState):
             game.change_state(GameState.MAIN_MENU)
         elif event.key in KEY_TO_DIRECTION:
             self.player.next_dir = KEY_TO_DIRECTION[event.key]
-        elif event.key == pygame.K_m:
-            self.player.invesible = True
+        elif event.key == pygame.K_i:
+            self.player.invesible = not self.player.invesible
         elif event.key == pygame.K_k:
             self.player.speed += 1
         elif event.key == pygame.K_l:
             self.player.speed = max(1, self.player.speed - 1)
-        elif event.key == pygame.K_o:
+        elif event.key == pygame.K_n:
             self._next_level_or_win(game)
 
     def _update_ghost(self, deltatime, ghost: Ghost, player: Player, game):
@@ -273,100 +265,18 @@ class PlayingState(BaseState):
             ghost.timer2 = 0.0
 
     def update(self, deltatime):
-        game = self.game
-        self.player.update(deltatime, game, self.ghosts)
+        self.player.update(deltatime, self.game, self.ghosts)
         for ghost in self.ghosts:
-            self._update_ghost(deltatime, ghost, self.player, game)
-            if game.state != GameState.PLAYING:
+            self._update_ghost(deltatime, ghost, self.player, self.game)
+            if self.game.state != GameState.PLAYING:
                 return
-        if self.check_win:
-            self._next_level_or_win(game)
+        if self.check_win():
+            self._next_level_or_win(self.game)
 
     def draw(self, deltatime):
-        self._draw(deltatime, self.game)
-
-    def _draw(self, deltatime, game):
-        game.screen.fill("black")
-        self.maze._render_hud(game.screen, game.score, game.lives, game.level_rank)
-        self.maze.draw(game.screen)
-        self.player.draw_and_switch(game.screen, deltatime)
+        self.game.screen.fill("black")
+        self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank)
+        self.maze.draw(self.game.screen)
+        self.player.draw_and_switch(self.game.screen, deltatime)
         for ghost, color in zip(self.ghosts, GHOST_COLORS):
-            ghost.draw(game.screen, f"assets/ghost_images/{color}.png", self.player)
-
-
-def build_states(game):
-    return {
-        GameState.MAIN_MENU: MainMenuState(game),
-        GameState.CREDITS: TextScreenState(
-            game, "CREDITS", ["Created by Adnane and Achraf", "Engine: Python & Pygame"]
-        ),
-        GameState.INSTRUCTIONS: TextScreenState(
-            game,
-            "INSTRUCTIONS",
-            [
-                "Move: Arrows or WASD",
-                "Eat all pacgums and super pacgums",
-                "Power-up lets you eat ghosts",
-                "P: Pause | ESC: Menu",
-            ],
-        ),
-        GameState.CHEAT_MODE: TextScreenState(
-            game,
-            "CHEAT MODE",
-            ["M: Invincible", "K: Speed +1", "L: Speed -1", "O: Next level"],
-        ),
-        GameState.PLAYING: PlayingState(game),
-        GameState.PAUSE: PauseState(game),
-        GameState.GAME_OVER: EndScreenState(game, "GAME OVER", "red"),
-        GameState.VICTORY: EndScreenState(game, "VICTORY!", "green"),
-    }
-
-
-class Game:
-    def __init__(self, screen, config):
-        self.screen = screen
-        self.config = config
-        self.levels = config["levels"]
-        self.seed = config.get("seed")
-        self.mount_lives = config.get("lives", 3)
-        self.points_per_ghost = config.get("points_per_ghost", 200)
-
-        self.level_rank = 0
-        self.lives = self.mount_lives
-        self.score = 0
-        self.running = True
-        self.clock = pygame.time.Clock()
-        self.states = build_states(self)
-        self.state = GameState.MAIN_MENU
-
-    def change_state(self, new_state: GameState):
-        self.state = new_state
-        self.states[self.state].on_enter()
-
-    def reset_run(self):
-        self.level_rank = 0
-        self.lives = self.mount_lives
-        self.score = 0
-        self.states[GameState.PLAYING].init_playing(self)
-
-    def run(self):
-        while self.running:
-            dt = self.clock.tick(FPS) / 1000
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.running = False
-                    break
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                    if self.state == GameState.MAIN_MENU:
-                        self.running = False
-                        break
-                self.states[self.state].handle_event(event)
-
-            if not self.running:
-                break
-
-            self.states[self.state].update(dt)
-            self.states[self.state].draw(dt)
-            pygame.display.flip()
-
-        pygame.quit()
+            ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)

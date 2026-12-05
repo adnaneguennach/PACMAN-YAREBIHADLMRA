@@ -1,6 +1,6 @@
 import json
 from .models import Config, LevelConfig
-
+from pydantic import ValidationError
 
 class ConfigParser:
     def __init__(self, config_path):
@@ -30,6 +30,13 @@ class ConfigParser:
             for level in levels:
                 LevelConfig(**level)
             return self.config
+
+        except ValidationError as error:
+            errors = error.errors()
+            for e in errors:
+                print(f"[ERORR] config file error: {e["loc"]} {e["msg"]}")
+            exit()
+
         except BaseException as error:
-            print(f"{error}")
+            print(f"[ERORR] config file error: {error}")
             exit()

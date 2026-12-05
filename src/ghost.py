@@ -35,9 +35,6 @@ class Ghost:
         self.dead_timer = 0
 
     def random_move(self, deltatime, player: Player):
-        # if Tools._touching_player(self, player):
-        #     print("looooooooser")
-        #     exit()
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -88,7 +85,6 @@ class Ghost:
                 (self.x, self.y), (player.x, player.y), self.maze
             )
             if not next_step:
-                # makil9ach path f l7ala dyal lghost w lplayer f nefs cell
                 return
             x, y = next_step
             nx, ny = self.maze.get_dir(x, y, self.x, self.y)
@@ -102,11 +98,6 @@ class Ghost:
             self.py += (dy / dist) * step
 
     def running(self, deltatime, player: Player, game):
-        # if Tools._touching_player(self, player):
-        #     print("--------------------------------")
-        #     game.score += game.points_per_ghost
-        #     self.eaten = True
-        #     return
         if (self.x, self.y) in self.range:
             step = self.speed * deltatime * self.maze.cell_size
             dx = self.target_px - self.px

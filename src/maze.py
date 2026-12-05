@@ -51,8 +51,6 @@ class Maze:
             print(e)
             exit()
 
-    # ---------- logic ----------
-
     def get_cor(self, direction):
         return DIRECTIONS[direction]
 
@@ -84,8 +82,6 @@ class Maze:
             for dx, dy in DIRECTIONS.values()
             if self.in_bounds(x + dx, y + dy)
         ]
-
-    # ---------- screen layout ----------
 
     def cell_to_pixel(self, x, y):
         """Top-left pixel of a cell."""

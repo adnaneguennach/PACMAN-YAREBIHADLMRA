@@ -5,6 +5,7 @@ from src.states import (
     FPS,
     EndScreenState,
     GameState,
+    LeaderboardState,
     MainMenuState,
     PauseState,
     PlayingState,
@@ -38,6 +39,7 @@ class LeaderboardManager:
 
         with open(self.filepath, "w", encoding="utf-8") as f:
             json.dump(self.entries, f, indent=2)
+
 
 class GameEngine:
     def __init__(self, config_path):
@@ -79,6 +81,7 @@ class GameEngine:
             GameState.PAUSE: PauseState(self),
             GameState.GAME_OVER: EndScreenState(self, "GAME OVER", "red"),
             GameState.VICTORY: EndScreenState(self, "VICTORY!", "green"),
+            GameState.LEADERBOARD: LeaderboardState(self),
         }
         self.state = GameState.MAIN_MENU
 

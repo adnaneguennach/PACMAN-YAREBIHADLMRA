@@ -28,6 +28,7 @@ class GameState(Enum):
     PAUSE = 6
     GAME_OVER = 7
     VICTORY = 8
+    LEADERBOARD = 9
 
 
 class BaseState:
@@ -43,7 +44,7 @@ class BaseState:
 class MainMenuState(BaseState):
     def __init__(self, game):
         super().__init__(game)
-        self.options = ["Start", "Credits", "Instructions", "Cheat Mode", "Quit"]
+        self.options = ["Start", "Credits", "Instructions", "leaderboard", "Cheat Mode", "Quit"]
         self.index = 0
 
     def on_enter(self):
@@ -65,6 +66,8 @@ class MainMenuState(BaseState):
                 self.game.change_state(GameState.CREDITS)
             elif choice == "Instructions":
                 self.game.change_state(GameState.INSTRUCTIONS)
+            elif choice == "leaderboard":
+                self.game.change_state(GameState.LEADERBOARD)
             elif choice == "Cheat Mode":
                 self.game.change_state(GameState.CHEAT_MODE)
             elif choice == "Quit":
@@ -109,6 +112,39 @@ class TextScreenState(BaseState):
         for i, line in enumerate(self.lines):
             y = 130 + i * 40
             screen.blit(f_line.render(line, True, "white"), (60, y))
+
+
+class LeaderboardState(BaseState):
+    def handle_event(self, event):
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+            self.game.change_state(GameState.MAIN_MENU)
+
+    def draw(self, deltatime):
+        screen = self.game.screen
+        screen.fill("black")
+        w, h = screen.get_size()
+        f_title = pygame.font.SysFont(None, 64)
+        f_item = pygame.font.SysFont(None, 36)
+        f_hint = pygame.font.SysFont(None, 28)
+
+        title = f_title.render("LEADERBOARD", True, "yellow")
+        screen.blit(title, title.get_rect(center=(w // 2, 100)))
+
+        entries = self.game.leaderboard.entries
+        if not entries:
+            empty = f_item.render("No scores yet", True, "white")
+            screen.blit(empty, empty.get_rect(center=(w // 2, 220)))
+        else:
+            for i, entry in enumerate(entries[:10], start=1):
+                color = "yellow" if i == 1 else "white"
+                line = f"{i}. {entry['name']} - {entry['score']}"
+                surf = f_item.render(line, True, color)
+                screen.blit(surf, surf.get_rect(center=(w // 2, 170 + i * 40)))
+
+        hint = f_hint.render("ESC / BACKSPACE: Back to menu", True, "gray")
+        screen.blit(hint, hint.get_rect(center=(w // 2, h - 60)))
 
 
 class PauseState(BaseState):

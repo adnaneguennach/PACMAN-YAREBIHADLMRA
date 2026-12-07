@@ -26,7 +26,6 @@ class Ghost:
         self.range = []
 
         self.player_detectet_in_zone = False
-        self.scared = False
         self.eaten = False
         self.start_to_return = False
         
@@ -34,6 +33,20 @@ class Ghost:
         self.timer2 = 0
         self.dead_timer = 0
 
+    def move_ghost(self):
+        self.x = self.target_x
+        self.y = self.target_y
+        self.px = self.target_px
+        self.py = self.target_py
+
+    def set_target(self, x , y):
+        nx, ny = self.maze.get_dir(x, y, self.x, self.y)
+        self.target_x = self.x + nx
+        self.target_y = self.y + ny
+        self.target_px, self.target_py = self.maze.cell_to_pixel(
+            self.target_x, self.target_y
+        )
+    
     def random_move(self, deltatime, player: Player):
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
@@ -41,10 +54,7 @@ class Ghost:
         dist = (dx**2 + dy**2) ** 0.5
 
         if dist <= step:
-            self.x = self.target_x
-            self.y = self.target_y
-            self.px = self.target_px
-            self.py = self.target_py
+            self.move_ghost()
 
             neighbors = self.maze.reachable_neighbors(self.x, self.y)
             if not neighbors:
@@ -58,12 +68,7 @@ class Ghost:
                 self.seen.popleft()
                 self.seen.append((x, y))
 
-            nx, ny = self.maze.get_dir(x, y, self.target_x, self.target_y)
-            self.target_x = self.x + nx
-            self.target_y = self.y + ny
-            self.target_px, self.target_py = self.maze.cell_to_pixel(
-                self.target_x, self.target_y
-            )
+            self.set_target(x, y)
 
         else:
             self.px += (dx / dist) * step
@@ -76,10 +81,7 @@ class Ghost:
         dist = (dx**2 + dy**2) ** 0.5
 
         if dist <= step:
-            self.px = self.target_px
-            self.py = self.target_py
-            self.x = self.target_x
-            self.y = self.target_y
+            self.move_ghost()
 
             next_step = Tools.next_step_bfs(
                 (self.x, self.y), (player.x, player.y), self.maze
@@ -87,12 +89,7 @@ class Ghost:
             if not next_step:
                 return
             x, y = next_step
-            nx, ny = self.maze.get_dir(x, y, self.x, self.y)
-            self.target_x = self.x + nx
-            self.target_y = self.y + ny
-            self.target_px, self.target_py = self.maze.cell_to_pixel(
-                self.target_x, self.target_y
-            )
+            self.set_target(x, y)
         else:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
@@ -105,10 +102,7 @@ class Ghost:
             dist = (dx ** 2 + dy ** 2) ** 0.5
 
             if dist <= step:
-                self.px = self.target_px
-                self.py = self.target_py
-                self.x = self.target_x
-                self.y = self.target_y
+                self.move_ghost()
 
                 neighbors = self.maze.reachable_neighbors(self.x, self.y)
                 best_neighbor = None
@@ -123,10 +117,7 @@ class Ghost:
                     return
 
                 x, y = best_neighbor
-                nx, ny = self.maze.get_dir(x, y, self.x, self.y)
-                self.target_x = self.x + nx
-                self.target_y = self.y + ny
-                self.target_px, self.target_py = self.maze.cell_to_pixel(self.target_x, self.target_y)
+                self.set_target(x, y)
             else:
                 self.px += (dx / dist) * step
                 self.py += (dy / dist) * step
@@ -138,10 +129,7 @@ class Ghost:
         dist = (dx ** 2 + dy ** 2) ** 0.5
 
         if dist <= step:
-            self.px = self.target_px
-            self.py = self.target_py
-            self.x = self.target_x
-            self.y = self.target_y
+            self.move_ghost()
 
             if (self.x, self.y) == (self.default_x, self.default_y):
                 return
@@ -152,11 +140,7 @@ class Ghost:
                 return
 
             x, y = next_move_to_start
-            nx, ny = self.maze.get_dir(x, y, self.x, self.y)
-            self.target_x = self.x + nx
-            self.target_y = self.y + ny
-            self.target_px, self.target_py = self.maze.cell_to_pixel(
-                self.target_x, self.target_y)
+            self.set_target(x, y)
         else:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
@@ -171,66 +155,16 @@ class Ghost:
         self.eaten = False
         self.player_detectet_in_zone = False
 
-    def normal_mode(self, screen, ghost_png):
+    def draw_ghost(self, screen, ghost_png):
         self.spirite = pygame.image.load(ghost_png)
+
+        size = self.maze.cell_size - self.maze.cell_size // 4
+
         self.spirite = pygame.transform.scale(
             self.spirite,
-            (
-                self.maze.cell_size - self.maze.cell_size // 4,
-                self.maze.cell_size - self.maze.cell_size // 4,
-            ),
-        )
-        screen.blit(
-            self.spirite,
-            (
-                self.px + self.maze.cell_size // 6,
-                self.py + self.maze.cell_size // 6,
-            ),
+            (size, size)
         )
 
-    def dead_mode(self, screen, ghost_png):
-        self.spirite = pygame.image.load(ghost_png)
-        self.spirite = pygame.transform.scale(
-            self.spirite,
-            (
-                self.maze.cell_size - self.maze.cell_size // 4,
-                self.maze.cell_size - self.maze.cell_size // 4,
-            ),
-        )
-        screen.blit(
-            self.spirite,
-            (
-                self.px + self.maze.cell_size // 6,
-                self.py + self.maze.cell_size // 6,
-            ),
-        )
-
-    def scare_mode(self, screen, ghost_png):
-        self.spirite = pygame.image.load(ghost_png)
-        self.spirite = pygame.transform.scale(
-            self.spirite,
-            (
-                self.maze.cell_size - self.maze.cell_size // 4,
-                self.maze.cell_size - self.maze.cell_size // 4,
-            ),
-        )
-        screen.blit(
-            self.spirite,
-            (
-                self.px + self.maze.cell_size // 6,
-                self.py + self.maze.cell_size // 6,
-            ),
-        )
-
-    def ghost_return(self, screen, ghost_png):
-        self.spirite = pygame.image.load(ghost_png)
-        self.spirite = pygame.transform.scale(
-            self.spirite,
-            (
-                self.maze.cell_size - self.maze.cell_size // 4,
-                self.maze.cell_size - self.maze.cell_size // 4,
-            ),
-        )
         screen.blit(
             self.spirite,
             (
@@ -240,12 +174,17 @@ class Ghost:
         )
 
     def draw(self, screen, ghost_png, player: Player):
+
         if not player.power and not self.eaten:
-            self.normal_mode(screen, ghost_png)
+            image = ghost_png
+
         elif player.power and not self.eaten:
             if not self.start_to_return:
-                self.scare_mode(screen, "assets/ghost_images/powerup.png")
+                image = "assets/ghost_images/powerup.png"
             else:
-                self.ghost_return(screen, "assets/ghost_images/ghost_return.png")
-        elif self.eaten:
-            self.dead_mode(screen, "assets/ghost_images/dead.png")
+                image = "assets/ghost_images/ghost_return.png"
+
+        else:
+            image = "assets/ghost_images/dead.png"
+
+        self.draw_ghost(screen, image)

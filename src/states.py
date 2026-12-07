@@ -353,6 +353,10 @@ class PlayingState(BaseState):
         self.game.screen.fill("black")
         self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank)
         self.maze.draw(self.game.screen)
-        self.player.draw_and_switch(self.game.screen, deltatime)
-        for ghost, color in zip(self.ghosts, GHOST_COLORS):
-            ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
+        try:
+            self.player.draw_and_switch(self.game.screen, deltatime)
+            for ghost, color in zip(self.ghosts, GHOST_COLORS):
+                    ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
+        except FileNotFoundError as e:
+            print(e)
+            exit()

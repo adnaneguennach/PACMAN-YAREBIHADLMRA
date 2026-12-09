@@ -26,7 +26,8 @@ class ConfigParser:
             if not ("levels" in config.keys()):
                 raise ValueError("[CONFIG ERROR]: Levels KEY Error")
             levels = config.pop("levels", None)
-            Config(**self.config)
+            c = Config(**config)
+            c.validate_highscore_filename(config["highscore_filename"])
             for level in levels:
                 LevelConfig(**level)
             return self.config

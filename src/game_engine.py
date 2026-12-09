@@ -1,7 +1,6 @@
 import pygame
 from src.config import ConfigParser
 from src.states import (
-    CELL_SIZE,
     FPS,
     EndScreenState,
     GameState,
@@ -43,11 +42,13 @@ class LeaderboardManager:
 
 class GameEngine:
     def __init__(self, config_path):
-        pygame.init()
-        self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+
         config_obj = ConfigParser(config_path)
         self.config = config_obj.parsing_data()
         self.config_adapter()
+        self.parse_files()
+        pygame.init()
+        self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         self.leaderboard = LeaderboardManager(self.highscore_filename)
 
         self.score = 0
@@ -84,6 +85,33 @@ class GameEngine:
             GameState.LEADERBOARD: LeaderboardState(self),
         }
         self.state = GameState.MAIN_MENU
+
+    def parse_files(self):
+        assets = (
+                    "assets/ghost_images/blue.png",
+                    "assets/ghost_images/dead.png",
+                    "assets/ghost_images/ghost_return.png",
+                    "assets/ghost_images/orange.png",                    
+                    "assets/ghost_images/pink.png",
+                    "assets/ghost_images/powerup.png",
+                    "assets/ghost_images/red.png",
+                    "assets/pacgum/pacgum.png",
+                    "assets/pacgum/super_pacgum.png",
+                    "assets/player_images/1.png",
+                    "assets/player_images/2.png",
+                    "assets/player_images/3.png",
+                    "assets/player_images/4.png",
+        )
+        for image in assets:
+            try:
+                with open(image, ) as a:
+                    pass
+            except (FileNotFoundError, PermissionError, Exception):
+                print(
+                    f"Error: '{image}' not exist or "
+                    f"access denied"
+                )
+                exit()
 
     def config_adapter(self):
         self.highscore_filename = self.config.get("highscore_filename", "leaderboard.json")

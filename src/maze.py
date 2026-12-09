@@ -2,6 +2,7 @@
 """Maze logic (walls, neighbours, pellets), screen layout and drawing."""
 
 import pygame
+import os
 
 NORTH, EAST, SOUTH, WEST = 1, 2, 4, 8
 
@@ -43,6 +44,13 @@ class Maze:
             ]
             for j in range(self.height)
         ]
+        self.pacgum_img = pygame.image.load(
+            os.path.join("assets/pacgum", "pacgum.png")
+        )
+
+        self.super_pacgum_img = pygame.image.load(
+            os.path.join("assets/pacgum", "super_pacgum.png")
+)
 
         self.hud_size = 40
         try:
@@ -140,17 +148,16 @@ class Maze:
         if cell_value & 8:
             pygame.draw.rect(screen, "blue", (pix, piy, 4, self.cell_size))
 
-        center_x = pix + (self.cell_size // 2)
-        center_y = piy + (self.cell_size // 2)
+        center_x = pix + self.cell_size // 2
+        center_y = piy + self.cell_size // 2
 
         if self.pacgums[y][x] == 1:
-            pygame.draw.circle(
-                screen, (255, 255, 255), (center_x, center_y), 4
-            )
+            rect = self.pacgum_img.get_rect(center=(center_x, center_y))
+            screen.blit(self.pacgum_img, rect)
+
         elif self.super_pacgums[y][x] == 1:
-            pygame.draw.circle(
-                screen, (255, 255, 255), (center_x, center_y), 10
-            )
+            rect = self.super_pacgum_img.get_rect(center=(center_x, center_y))
+            screen.blit(self.super_pacgum_img, rect)
 
     def _render_hud(self, screen, score, lives, level):
         if not hasattr(self, "font"):
@@ -169,31 +176,6 @@ class Maze:
     def draw(self, screen):
         for row_index, row in enumerate(self.walls):
             for col_index, cell_value in enumerate(row):
-                pac_px, pac_py = self.cell_to_pixel(
-                    col_index, row_index
-                )
-
-                if self.pacgums[row_index][col_index] == 1:
-                    pygame.draw.circle(
-                        screen,
-                        (255, 255, 255),
-                        (
-                            pac_px + self.cell_size // 2,
-                            pac_py + self.cell_size // 2,
-                        ),
-                        self.cell_size // 10,
-                    )
-
-                if self.super_pacgums[row_index][col_index] == 1:
-                    pygame.draw.circle(
-                        screen,
-                        (255, 255, 255),
-                        (
-                            pac_px + self.cell_size // 2,
-                            pac_py + self.cell_size // 2,
-                        ),
-                        self.cell_size // 5,
-                    )
                 try:
                     self._render_maze(
                         cell_value, col_index, row_index, screen

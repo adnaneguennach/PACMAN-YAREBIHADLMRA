@@ -1,5 +1,5 @@
 {
-    "highscore_filename": ".json",
+    "highscore_filename": "highscores.json",
 
     "lives": 3,
 

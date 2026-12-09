@@ -47,6 +47,7 @@ class GameEngine:
         self.config = config_obj.parsing_data()
         self.config_adapter()
         self.parse_files()
+
         pygame.init()
         self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         self.leaderboard = LeaderboardManager(self.highscore_filename)

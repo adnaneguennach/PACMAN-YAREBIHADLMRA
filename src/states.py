@@ -356,7 +356,7 @@ class PlayingState(BaseState):
         try:
             self.player.draw_and_switch(self.game.screen, deltatime)
             for ghost, color in zip(self.ghosts, GHOST_COLORS):
-                    ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
+                ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
         except FileNotFoundError as e:
             print(e)
             exit()

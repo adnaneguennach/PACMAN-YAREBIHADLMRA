@@ -105,7 +105,7 @@ class GameEngine:
         )
         for image in assets:
             try:
-                with open(image, ) as a:
+                with open(image, ) as _:
                     pass
             except (FileNotFoundError, PermissionError, Exception):
                 print(
@@ -115,10 +115,12 @@ class GameEngine:
                 exit()
 
     def config_adapter(self):
-        self.highscore_filename = self.config.get("highscore_filename", "leaderboard.json")
+        self.highscore_filename = self.config.get(
+            "highscore_filename", "leaderboard.json")
         self.seed = self.config.get("seed", 42)
         self.points_per_pacgum = self.config.get("points_per_pacgum", 10)
-        self.points_per_super_pacgum = self.config.get("points_per_super_pacgum", 50)
+        self.points_per_super_pacgum = self.config.get(
+            "points_per_super_pacgum", 50)
         self.points_per_ghost = self.config.get("points_per_ghost", 200)
         self.mount_lives = self.config.get("lives", 3)
         self.lives = self.config.get("lives", 3)

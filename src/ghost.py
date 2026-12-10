@@ -28,7 +28,7 @@ class Ghost:
         self.player_detectet_in_zone = False
         self.eaten = False
         self.start_to_return = False
-        
+
         self.timer1 = 0
         self.timer2 = 0
         self.dead_timer = 0
@@ -39,14 +39,14 @@ class Ghost:
         self.px = self.target_px
         self.py = self.target_py
 
-    def set_target(self, x , y):
+    def set_target(self, x, y):
         nx, ny = self.maze.get_dir(x, y, self.x, self.y)
         self.target_x = self.x + nx
         self.target_y = self.y + ny
         self.target_px, self.target_py = self.maze.cell_to_pixel(
             self.target_x, self.target_y
         )
-    
+
     def random_move(self, deltatime, player: Player):
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px

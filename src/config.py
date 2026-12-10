@@ -2,6 +2,7 @@ import json
 from .models import Config, LevelConfig
 from pydantic import ValidationError
 
+
 class ConfigParser:
     def __init__(self, config_path):
         self.config = None
@@ -24,13 +25,19 @@ class ConfigParser:
             self.read_config(self.path_config)
             config = self.config.copy()
             if not ("levels" in config.keys()):
-                raise ValueError("[CONFIG ERROR]: Levels KEY Error")
-            levels = config.pop("levels", None)
+                levels = [{"width": 10, "height": 10}]
+                self.config["levels"] = levels
+            else:
+                levels = config.pop("levels", None)
             c = Config(**config)
-            c.validate_highscore_filename(config["highscore_filename"])
             for level in levels:
                 LevelConfig(**level)
-            return self.config
+            config = c.model_dump()
+            config["highscore_filename"] = c.validate_highscore_filename(
+                config["highscore_filename"])
+            config["levels"] = self.config["levels"]
+            print(config)
+            return config
 
         except ValidationError as error:
             errors = error.errors()

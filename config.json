@@ -9,7 +9,6 @@
     "player_speed": 4,
     "ghost_speed": 3,
 
-    "level_max_time": 90,
     "seed": 42,
 
     "levels": [

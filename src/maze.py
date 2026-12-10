@@ -50,8 +50,7 @@ class Maze:
 
         self.super_pacgum_img = pygame.image.load(
             os.path.join("assets/pacgum", "super_pacgum.png")
-)
-
+        )
         self.hud_size = 40
         try:
             self._center_on_screen(screen_size)

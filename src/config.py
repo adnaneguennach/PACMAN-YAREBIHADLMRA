@@ -42,7 +42,7 @@ class ConfigParser:
         except ValidationError as error:
             errors = error.errors()
             for e in errors:
-                print(f"[ERORR] config file error: {e["loc"]} {e["msg"]}")
+                print(f'[ERORR] config file error: {e["loc"]} {e["msg"]}')
             exit()
 
         except BaseException as error:

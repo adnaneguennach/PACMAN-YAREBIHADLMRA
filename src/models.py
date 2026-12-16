@@ -25,11 +25,11 @@ class Config(BaseModel):
 
     def validate_highscore_filename(self, value):
         if not isinstance(value, str):
-            return "highscore.json"
+            return "highscores.json"
 
         value = value.strip()
 
         if not value or not value.endswith(".json"):
-            return "highscore.json"
+            return "highscores.json"
 
         return value

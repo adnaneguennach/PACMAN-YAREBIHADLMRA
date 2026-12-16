@@ -6,5 +6,6 @@ wheels/
 *.egg-info
 
 .venv
+.vscode
 
 tests

@@ -5,20 +5,23 @@ from pydantic import ValidationError
 
 class ConfigParser:
     def __init__(self, config_path):
-        self.config = None
+        self.config = {}
         self.path_config = config_path
 
     def read_config(self, filename):
-        with open(filename, "r", encoding="utf-8") as f:
-            content = ""
-            for line in f:
-                if line.strip().startswith("//"):
-                    continue
-                if "//" in line:
-                    line = line.split("//")[0]
-                content += line
+        try:
+            with open(filename, "r", encoding="utf-8") as f:
+                content = ""
+                for line in f:
+                    if line.strip().startswith("//"):
+                        continue
+                    if "//" in line:
+                        line = line.split("//")[0]
+                    content += line
 
-            self.config = json.loads(content)
+                self.config = json.loads(content)
+        except BaseException:
+            pass
 
     def parsing_data(self):
         try:
@@ -36,7 +39,6 @@ class ConfigParser:
             config["highscore_filename"] = c.validate_highscore_filename(
                 config["highscore_filename"])
             config["levels"] = self.config["levels"]
-            print(config)
             return config
 
         except ValidationError as error:

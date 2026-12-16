@@ -250,7 +250,6 @@ class PlayingState(BaseState):
                 size=(level["width"], level["height"]), perfect=False
             ).maze
         self.maze = Maze(walls, CELL_SIZE, game.screen.get_size())
-        self.maze_adapter = self.maze
         self.revive_player()
 
     def revive_player(self):
@@ -269,7 +268,6 @@ class PlayingState(BaseState):
     def _next_level_or_win(self, game):
         if game.level_rank < len(game.config["levels"]) - 1:
             game.level_rank += 1
-            game.lives = game.mount_lives
             self.init_playing(game)
         else:
             game.change_state(GameState.VICTORY)
@@ -301,6 +299,7 @@ class PlayingState(BaseState):
             ghost.dead_timer += deltatime
             if ghost.dead_timer >= 6:
                 ghost.revive()
+
         elif Tools._touching_player(ghost, player):
             if player.invesible:
                 pass
@@ -313,7 +312,6 @@ class PlayingState(BaseState):
                 self.revive_player()
                 return
             else:
-                game.lives = 0
                 game.change_state(GameState.GAME_OVER)
                 return
 

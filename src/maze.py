@@ -83,30 +83,11 @@ class Maze:
             and self.in_bounds(x + dx, y + dy)
         ]
 
-    def adjacent_cells(self, x, y):
-        return [
-            (x + dx, y + dy)
-            for dx, dy in DIRECTIONS.values()
-            if self.in_bounds(x + dx, y + dy)
-        ]
-
     def cell_to_pixel(self, x, y):
         """Top-left pixel of a cell."""
         return (
             self.offset_x + x * self.cell_size,
             self.offset_y + y * self.cell_size,
-        )
-
-    def cell_center(self, x, y):
-        """Center pixel of a cell."""
-        px, py = self.cell_to_pixel(x, y)
-        half = self.cell_size // 2
-        return px + half, py + half
-
-    def pixel_to_cell(self, pixel_x, pixel_y):
-        return (
-            (pixel_x - self.offset_x) // self.cell_size,
-            (pixel_y - self.offset_y) // self.cell_size,
         )
 
     def _center_on_screen(self, screen_size):

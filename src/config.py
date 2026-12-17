@@ -1,14 +1,23 @@
+"""Configuration file loading and validation."""
+
 import json
-from .models import Config, LevelConfig
+from typing import Any, Dict
+
 from pydantic import ValidationError
+
+from .models import Config, LevelConfig
 
 
 class ConfigParser:
-    def __init__(self, config_path):
-        self.config = {}
+    """Read a JSON file with ``//`` comments and validate it."""
+
+    def __init__(self, config_path: str) -> None:
+        """Remember the path of the configuration file."""
+        self.config: Dict[str, Any] = {}
         self.path_config = config_path
 
-    def read_config(self, filename):
+    def read_config(self, filename: str) -> None:
+        """Load the file into ``self.config`` (ignored if unreadable)."""
         try:
             with open(filename, "r", encoding="utf-8") as f:
                 content = ""
@@ -23,10 +32,14 @@ class ConfigParser:
         except BaseException:
             pass
 
-    def parsing_data(self):
+    def parsing_data(self) -> Dict[str, Any]:
+        """Validate the configuration and return it as a dictionary."""
         try:
             self.read_config(self.path_config)
-            if not ("levels" in self.config.keys()) or len(self.config["levels"]) == 0:
+            if (
+                not ("levels" in self.config.keys())
+                or len(self.config["levels"]) == 0
+            ):
                 levels = [{"width": 10, "height": 10}]
                 self.config["levels"] = levels
             levels = self.config.pop("levels", None)

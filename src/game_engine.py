@@ -1,7 +1,15 @@
+"""The game engine: configuration, highscores, main loop."""
+
+import json
+import os
+from typing import Any, Dict, List
+
 import pygame
+
 from src.config import ConfigParser
 from src.states import (
     FPS,
+    BaseState,
     EndScreenState,
     GameState,
     LeaderboardState,
@@ -10,29 +18,35 @@ from src.states import (
     PlayingState,
     TextScreenState,
 )
-import json
-import os
 
 
 class LeaderboardManager:
-    def __init__(self, filepath="leaderboard.json", max_entries=10):
+    """Persistent top-N highscores stored in a JSON file."""
+
+    def __init__(
+        self, filepath: str = "leaderboard.json", max_entries: int = 10
+    ) -> None:
+        """Load the existing highscores."""
         self.filepath = filepath
         self.max_entries = max_entries
-        self.entries = self.load()
+        self.entries: List[Dict[str, Any]] = self.load()
 
-    def load(self):
+    def load(self) -> List[Dict[str, Any]]:
+        """Read the file; return an empty list if it is unusable."""
         if not os.path.exists(self.filepath):
             return []
         try:
             with open(self.filepath, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            return sorted(data, key=lambda x: x["score"], reverse=True)[
-                : self.max_entries
-            ]
+            ranked: List[Dict[str, Any]] = sorted(
+                data, key=lambda x: x["score"], reverse=True
+            )
+            return ranked[: self.max_entries]
         except (OSError, json.JSONDecodeError, KeyError, TypeError):
             return []
 
-    def add_score(self, name, score):
+    def add_score(self, name: str, score: int) -> None:
+        """Insert a score, keep the best ones and save the file."""
         clean_name = (name or "").strip()[:12] or "PLAYER"
         self.entries.append({"name": clean_name, "score": int(score)})
         self.entries.sort(key=lambda x: x["score"], reverse=True)
@@ -43,8 +57,10 @@ class LeaderboardManager:
 
 
 class GameEngine:
-    def __init__(self, config_path):
+    """Owns the window, the states and the main loop."""
 
+    def __init__(self, config_path: str) -> None:
+        """Load the configuration and build every state."""
         config_obj = ConfigParser(config_path)
         self.config = config_obj.parsing_data()
         self.config_adapter()
@@ -59,7 +75,8 @@ class GameEngine:
         self.running = True
         self.clock = pygame.time.Clock()
 
-        self.states = {
+        self.playing = PlayingState(self)
+        self.states: Dict[GameState, BaseState] = {
             GameState.MAIN_MENU: MainMenuState(self),
             GameState.CREDITS: TextScreenState(
                 self,
@@ -86,7 +103,7 @@ class GameEngine:
                     "N: Next level"
                 ],
             ),
-            GameState.PLAYING: PlayingState(self),
+            GameState.PLAYING: self.playing,
             GameState.PAUSE: PauseState(self),
             GameState.GAME_OVER: EndScreenState(self, "GAME OVER", "red"),
             GameState.VICTORY: EndScreenState(self, "VICTORY!", "green"),
@@ -94,7 +111,8 @@ class GameEngine:
         }
         self.state = GameState.MAIN_MENU
 
-    def files_is_exist(self):
+    def files_is_exist(self) -> None:
+        """Exit with a clear message if an asset file is not readable."""
         assets = (
             "assets/ghost_images/blue.png",
             "assets/ghost_images/dead.png",
@@ -132,13 +150,16 @@ class GameEngine:
                 print(f"Error: '{image}' not exist or access denied")
                 exit()
 
-    def config_adapter(self):
+    def config_adapter(self) -> None:
+        """Copy the validated configuration into attributes."""
         self.highscore_filename = self.config.get(
             "highscore_filename", "leaderboard.json"
         )
         self.seed = self.config.get("seed", 42)
         self.points_per_pacgum = self.config.get("points_per_pacgum", 10)
-        self.points_per_super_pacgum = self.config.get("points_per_super_pacgum", 50)
+        self.points_per_super_pacgum = self.config.get(
+            "points_per_super_pacgum", 50
+        )
         self.points_per_ghost = self.config.get("points_per_ghost", 200)
         self.mount_lives = self.config.get("lives", 3)
         self.lives = self.config.get("lives", 3)
@@ -147,17 +168,20 @@ class GameEngine:
         self.levels = self.config.get("levels", [{"width": 10, "height": 10}])
         self.level_max_time = self.config.get("level_max_time", 120)
 
-    def change_state(self, new_state: GameState):
+    def change_state(self, new_state: GameState) -> None:
+        """Switch to another state and notify it."""
         self.state = new_state
         self.states[self.state].on_enter()
 
-    def reset_run(self):
+    def reset_run(self) -> None:
+        """Start a new game from level 1."""
         self.level_rank = 0
         self.lives = self.mount_lives
         self.score = 0
-        self.states[GameState.PLAYING].init_playing(self)
+        self.playing.init_playing(self)
 
-    def run(self):
+    def run(self) -> None:
+        """Run the main loop until the player quits."""
         try:
             while self.running:
                 deltatime = self.clock.tick(FPS) / 1000
@@ -165,7 +189,10 @@ class GameEngine:
                     if event.type == pygame.QUIT:
                         self.running = False
                         break
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    if (
+                        event.type == pygame.KEYDOWN
+                        and event.key == pygame.K_ESCAPE
+                    ):
                         if self.state == GameState.MAIN_MENU:
                             self.running = False
                             break

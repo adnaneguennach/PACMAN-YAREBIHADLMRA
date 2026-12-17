@@ -1,11 +1,23 @@
+"""The player (Pac-Man): movement, eating and drawing."""
+
+from typing import TYPE_CHECKING, List, Optional
+
 import pygame
+
 from src.maze import Maze
+
+if TYPE_CHECKING:
+    from src.game_engine import GameEngine
+    from src.ghost import Ghost
 
 
 class Player:
+    """Pac-Man, moving cell by cell through the maze."""
+
     DIRECTION_ANGLES = {1: 270, 2: 0, 4: 90, 8: 180}
 
-    def __init__(self, x, y, speed, maze: Maze):
+    def __init__(self, x: int, y: int, speed: float, maze: Maze) -> None:
+        """Place the player on cell (x, y)."""
         self.maze = maze
         self.x = x
         self.y = y
@@ -18,8 +30,8 @@ class Player:
         self.target_y = self.y
         self.target_px = self.px
         self.target_py = self.py
-        self.next_dir = None
-        self.current_dir = None
+        self.next_dir: Optional[int] = None
+        self.current_dir: Optional[int] = None
         self.image_right = [
             "assets/player_images/right1.png",
             "assets/player_images/right2.png",
@@ -44,21 +56,27 @@ class Player:
             "assets/player_images/top3.png",
             "assets/player_images/top4.png",
         ]
-        self.var = 0
+        self.var = 0.0
         self.index = 0
 
         self.power = False
         self.invesible = False
 
-    def revive(self):
+    def revive(self) -> None:
+        """Put the player back on its starting cell."""
         self.x = self.default_x
         self.y = self.default_y
         self.px, self.py = self.maze.cell_to_pixel(self.x, self.y)
         self.target_x = self.x
         self.target_y = self.y
-        self.target_px, self.target_py = self.maze.cell_to_pixel(self.x, self.y)
+        self.target_px, self.target_py = self.maze.cell_to_pixel(
+            self.x, self.y
+        )
 
-    def update(self, deltatime, game, ghosts):
+    def update(
+        self, deltatime: float, game: "GameEngine", ghosts: List["Ghost"]
+    ) -> None:
+        """Move toward the target cell and eat what is on the way."""
         step = self.speed * self.maze.cell_size * deltatime
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -71,7 +89,6 @@ class Player:
 
             if self.eat_pacgum(self.x, self.y):
                 game.score += game.points_per_pacgum
-                pass
             if self.eat_super_pacgum(self.x, self.y):
                 game.score += game.points_per_super_pacgum
                 for ghost in ghosts:
@@ -79,7 +96,6 @@ class Player:
                     ghost.timer2 = 0
                     ghost.start_to_return = False
                 self.power = True
-                pass
 
             if self.next_dir is not None and self.maze.can_move(
                 self.x, self.y, self.next_dir
@@ -100,19 +116,22 @@ class Player:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def eat_pacgum(self, x, y):
+    def eat_pacgum(self, x: int, y: int) -> bool:
+        """Eat the pacgum of the cell; return True if there was one."""
         if self.maze.pacgums[y][x] == 1:
             self.maze.pacgums[y][x] = 0
             return True
         return False
 
-    def eat_super_pacgum(self, x, y):
+    def eat_super_pacgum(self, x: int, y: int) -> bool:
+        """Eat the super-pacgum of the cell; True if there was one."""
         if self.maze.super_pacgums[y][x] == 1:
             self.maze.super_pacgums[y][x] = 0
             return True
         return False
 
-    def draw_image(self, screen, player_png):
+    def draw_image(self, screen: pygame.Surface, player_png: str) -> None:
+        """Blit one sprite at the player's position."""
         self.spirit = pygame.image.load(player_png)
         screen.blit(
             self.spirit,
@@ -122,16 +141,20 @@ class Player:
             )
         )
 
-    def draw_and_switch(self, screen, deltatime, images):
+    def draw_and_switch(
+        self, screen: pygame.Surface, deltatime: float, images: List[str]
+    ) -> None:
+        """Draw the current frame, advancing the animation over time."""
         self.var += deltatime
         if self.var >= 0.1:
-            self.var = 0
+            self.var = 0.0
             self.index = (self.index + 1) % len(images)
             self.draw_image(screen, images[self.index])
         else:
             self.draw_image(screen, images[self.index])
 
-    def draw(self, screen, deltatime):
+    def draw(self, screen: pygame.Surface, deltatime: float) -> None:
+        """Draw the player facing its current direction."""
         if self.current_dir == 1:
             self.draw_and_switch(screen, deltatime, self.image_top)
         elif self.current_dir == 4:

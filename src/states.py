@@ -323,7 +323,7 @@ class PlayingState(BaseState):
                 else:
                     ghost.chassing(deltatime, player)
             else:
-                ghost.random_move(deltatime, player)
+                ghost.random_move(deltatime)
 
         if player.power:
             ghost.timer1 += deltatime

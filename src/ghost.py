@@ -47,7 +47,7 @@ class Ghost:
             self.target_x, self.target_y
         )
 
-    def random_move(self, deltatime, player: Player):
+    def random_move(self, deltatime):
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py

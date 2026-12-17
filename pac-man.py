@@ -11,8 +11,11 @@ class Pacman:
             except ValueError as e:
                 print(e)
                 exit()
-
-        GameEngine(sys.argv[1]).run()
+        try:
+            GameEngine(sys.argv[1]).run()
+        except BaseException as e:
+            print(e)
+            exit()
 
 
 if __name__ == "__main__":

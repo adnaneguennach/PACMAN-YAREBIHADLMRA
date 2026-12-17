@@ -1,6 +1,5 @@
 import pygame
 from src.config import ConfigParser
-from src.maze import Maze
 from src.states import (
     FPS,
     EndScreenState,
@@ -179,7 +178,7 @@ class GameEngine:
                 self.states[self.state].draw(deltatime)
                 pygame.display.flip()
             pygame.quit()
-        except KeyboardInterrupt as e:
+        except KeyboardInterrupt:
             pass
         except BaseException as e:
             print(e)

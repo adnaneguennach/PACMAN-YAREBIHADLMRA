@@ -254,8 +254,8 @@ class PlayingState(BaseState):
 
     def revive_player(self):
         px, py = self.maze.center
-        self.player = Player(px, py, 4, self.maze)
-        self.ghosts = [Ghost(x, y, 3, self.maze) for x, y in self.maze.corners]
+        self.player = Player(px, py, self.game.player_speed, self.maze)
+        self.ghosts = [Ghost(x, y, self.game.ghost_speed, self.maze) for x, y in self.maze.corners]
 
     def check_win(self):
         if self.maze is None:

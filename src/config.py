@@ -26,27 +26,27 @@ class ConfigParser:
     def parsing_data(self):
         try:
             self.read_config(self.path_config)
-            config = self.config.copy()
-            if not ("levels" in config.keys()):
+            if not ("levels" in self.config.keys()) or len(self.config["levels"]) == 0:
                 levels = [{"width": 10, "height": 10}]
                 self.config["levels"] = levels
-            else:
-                levels = config.pop("levels", None)
-            c = Config(**config)
+            levels = self.config.pop("levels", None)
+
+            c = Config(**self.config)
+            self.config = c.model_dump()
             for level in levels:
                 LevelConfig(**level)
-            config = c.model_dump()
-            config["highscore_filename"] = c.validate_highscore_filename(
-                config["highscore_filename"])
-            config["levels"] = self.config["levels"]
-            return config
-
         except ValidationError as error:
             errors = error.errors()
             for e in errors:
                 print(f'[ERORR] config file error: {e["loc"]} {e["msg"]}')
-            exit()
+        try:
+            self.config["levels"] = levels
+
+            self.config["highscore_filename"] = c.validate_highscore_filename(
+                self.config["highscore_filename"])
+
 
         except BaseException as error:
             print(f"[ERORR] config file error: {error}")
-            exit()
+
+        return self.config

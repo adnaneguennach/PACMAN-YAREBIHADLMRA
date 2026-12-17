@@ -46,7 +46,7 @@ class GameEngine:
         config_obj = ConfigParser(config_path)
         self.config = config_obj.parsing_data()
         self.config_adapter()
-        self.parse_files()
+        self.files_is_exist()
 
         pygame.init()
         self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -87,7 +87,7 @@ class GameEngine:
         }
         self.state = GameState.MAIN_MENU
 
-    def parse_files(self):
+    def files_is_exist(self):
         assets = (
                     "assets/ghost_images/blue.png",
                     "assets/ghost_images/dead.png",

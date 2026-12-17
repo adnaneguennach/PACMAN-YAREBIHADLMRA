@@ -1,13 +1,26 @@
+"""The ghosts: random walk, chase, flee and respawn behaviours."""
+
+import random
+from collections import deque
+from typing import TYPE_CHECKING, Deque, List, Optional, Tuple
+
+import pygame
+
 from src.maze import Maze
 from src.player import Player
-from collections import deque
 from src.tools import Tools
-import random
-import pygame
+
+if TYPE_CHECKING:
+    from src.game_engine import GameEngine
+
+Cell = Tuple[int, int]
 
 
 class Ghost:
-    def __init__(self, x, y, speed, maze: Maze):
+    """One ghost, living in a corner of the maze."""
+
+    def __init__(self, x: int, y: int, speed: float, maze: Maze) -> None:
+        """Place the ghost on its home cell (x, y)."""
         self.maze = maze
         self.x = x
         self.y = y
@@ -22,24 +35,26 @@ class Ghost:
         self.target_px = self.px
         self.target_py = self.py
 
-        self.seen = deque()
-        self.range = []
+        self.seen: Deque[Cell] = deque()
+        self.range: List[Cell] = []
 
         self.player_detectet_in_zone = False
         self.eaten = False
         self.start_to_return = False
 
-        self.timer1 = 0
-        self.timer2 = 0
-        self.dead_timer = 0
+        self.timer1 = 0.0
+        self.timer2 = 0.0
+        self.dead_timer = 0.0
 
-    def move_ghost(self):
+    def move_ghost(self) -> None:
+        """Snap the ghost onto its target cell."""
         self.x = self.target_x
         self.y = self.target_y
         self.px = self.target_px
         self.py = self.target_py
 
-    def set_target(self, x, y):
+    def set_target(self, x: int, y: int) -> None:
+        """Choose the next cell to walk to."""
         nx, ny = self.maze.get_dir(x, y, self.x, self.y)
         self.target_x = self.x + nx
         self.target_y = self.y + ny
@@ -47,7 +62,8 @@ class Ghost:
             self.target_x, self.target_y
         )
 
-    def random_move(self, deltatime):
+    def random_move(self, deltatime: float) -> None:
+        """Wander, preferring cells that were not visited recently."""
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -74,7 +90,8 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def chassing(self, deltatime, player: Player):
+    def chassing(self, deltatime: float, player: Player) -> None:
+        """Walk along the shortest path toward the player."""
         step = self.speed * self.maze.cell_size * deltatime
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -94,7 +111,10 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def running(self, deltatime, player: Player, game):
+    def running(
+        self, deltatime: float, player: Player, game: "GameEngine"
+    ) -> None:
+        """Flee from the player by maximising the path length."""
         if (self.x, self.y) in self.range:
             step = self.speed * deltatime * self.maze.cell_size
             dx = self.target_px - self.px
@@ -105,10 +125,12 @@ class Ghost:
                 self.move_ghost()
 
                 neighbors = self.maze.reachable_neighbors(self.x, self.y)
-                best_neighbor = None
+                best_neighbor: Optional[Cell] = None
                 best_dist = -1
                 for neighbor in neighbors:
-                    path = Tools.shortest_path(neighbor, (player.x, player.y), self.maze)
+                    path = Tools.shortest_path(
+                        neighbor, (player.x, player.y), self.maze
+                    )
                     if path and len(path) > best_dist:
                         best_dist = len(path)
                         best_neighbor = neighbor
@@ -122,7 +144,8 @@ class Ghost:
                 self.px += (dx / dist) * step
                 self.py += (dy / dist) * step
 
-    def to_start_and_freez(self, deltatime):
+    def to_start_and_freez(self, deltatime: float) -> None:
+        """Walk back (fast) to the home corner after being eaten."""
         step = self.dead_speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -145,17 +168,19 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def revive(self):
+    def revive(self) -> None:
+        """Respawn on the home cell."""
         self.x, self.y = self.default_x, self.default_y
         self.px, self.py = self.maze.cell_to_pixel(self.x, self.y)
         self.target_x, self.target_y = self.x, self.y
         self.target_px, self.target_py = self.px, self.py
         self.seen.clear()
-        self.dead_timer = 0
+        self.dead_timer = 0.0
         self.eaten = False
         self.player_detectet_in_zone = False
 
-    def draw_ghost(self, screen, ghost_png):
+    def draw_ghost(self, screen: pygame.Surface, ghost_png: str) -> None:
+        """Blit one sprite at the ghost's position."""
         self.spirite = pygame.image.load(ghost_png)
         screen.blit(
             self.spirite,
@@ -165,8 +190,10 @@ class Ghost:
             ),
         )
 
-    def draw(self, screen, ghost_png, player: Player):
-
+    def draw(
+        self, screen: pygame.Surface, ghost_png: str, player: Player
+    ) -> None:
+        """Draw the sprite matching the ghost's current state."""
         if not player.power and not self.eaten:
             image = ghost_png
 

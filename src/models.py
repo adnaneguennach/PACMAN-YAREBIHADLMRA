@@ -1,5 +1,8 @@
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+"""Pydantic models used to validate the game configuration."""
+
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LevelConfig(BaseModel):
@@ -24,7 +27,8 @@ class Config(BaseModel):
     seed: int = Field(ge=0, default=42)
     level_max_time: int = Field(ge=10, default=120)
 
-    def validate_highscore_filename(self, value):
+    def validate_highscore_filename(self, value: Any) -> str:
+        """Return a usable highscore filename (a non-empty ``.json``)."""
         if not isinstance(value, str):
             return "highscores.json"
 
@@ -33,4 +37,4 @@ class Config(BaseModel):
         if not value or not value.endswith(".json"):
             return "highscores.json"
 
-        return value
+        return str(value)

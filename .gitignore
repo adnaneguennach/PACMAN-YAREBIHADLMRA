@@ -9,3 +9,4 @@ wheels/
 .vscode
 
 tests
+.mypy_cache

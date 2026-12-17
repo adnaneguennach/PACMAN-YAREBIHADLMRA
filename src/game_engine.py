@@ -140,7 +140,8 @@ class GameEngine:
         self.lives = self.config.get("lives", 3)
         self.player_speed = self.config.get("player_speed", 5)
         self.ghost_speed = self.config.get("ghost_speed", 4)
-        self.levels = self.config.get("levels", None)
+        self.levels = self.config.get("levels", [{"width": 10, "height": 10}])
+        self.level_max_time = self.config.get("level_max_time", 30)
 
     def change_state(self, new_state: GameState):
         self.state = new_state

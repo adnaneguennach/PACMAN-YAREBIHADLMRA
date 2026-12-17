@@ -1,7 +1,7 @@
 {
     "highscore_filename": "highscores.json",
 
-    "lives": [3],
+    "lives": 3,
 
     "points_per_pacgum": 10,
     "points_per_super_pacgum": 50,
@@ -10,6 +10,7 @@
     "ghost_speed": 3,
 
     "seed": 42,
+    "level_max_time": 30,
 
     "levels": [
         {"width": 15, "height": 15},

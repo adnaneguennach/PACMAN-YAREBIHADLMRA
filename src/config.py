@@ -35,18 +35,18 @@ class ConfigParser:
             self.config = c.model_dump()
             for level in levels:
                 LevelConfig(**level)
-        except ValidationError as error:
-            errors = error.errors()
-            for e in errors:
-                print(f'[ERORR] config file error: {e["loc"]} {e["msg"]}')
-        try:
             self.config["levels"] = levels
 
             self.config["highscore_filename"] = c.validate_highscore_filename(
                 self.config["highscore_filename"])
+            return self.config
 
+        except ValidationError as error:
+            errors = error.errors()
+            for e in errors:
+                print(f'[ERORR] config file error: {e["loc"]} {e["msg"]}')
+            exit()
 
         except BaseException as error:
             print(f"[ERORR] config file error: {error}")
-
-        return self.config
+            exit()

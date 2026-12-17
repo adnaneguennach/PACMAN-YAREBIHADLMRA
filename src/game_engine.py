@@ -98,10 +98,22 @@ class GameEngine:
                     "assets/ghost_images/red.png",
                     "assets/pacgum/pacgum.png",
                     "assets/pacgum/super_pacgum.png",
-                    "assets/player_images/1.png",
-                    "assets/player_images/2.png",
-                    "assets/player_images/3.png",
-                    "assets/player_images/4.png",
+                    "assets/player_images/right1.png",
+                    "assets/player_images/right2.png",
+                    "assets/player_images/right3.png",
+                    "assets/player_images/right4.png",
+                    "assets/player_images/left1.png",
+                    "assets/player_images/left2.png",
+                    "assets/player_images/left3.png",
+                    "assets/player_images/left4.png",
+                    "assets/player_images/bottom1.png",
+                    "assets/player_images/bottom2.png",
+                    "assets/player_images/bottom3.png",
+                    "assets/player_images/bottom4.png",
+                    "assets/player_images/top1.png",
+                    "assets/player_images/top2.png",
+                    "assets/player_images/top3.png",
+                    "assets/player_images/top4.png",
         )
         for image in assets:
             try:
@@ -139,23 +151,29 @@ class GameEngine:
         self.states[GameState.PLAYING].init_playing(self)
 
     def run(self):
-        while self.running:
-            dt = self.clock.tick(FPS) / 1000
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    self.running = False
-                    break
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                    if self.state == GameState.MAIN_MENU:
+        try:
+            while self.running:
+                deltatime = self.clock.tick(FPS) / 1000
+                for event in pygame.event.get():
+                    if event.type == pygame.QUIT:
                         self.running = False
                         break
-                self.states[self.state].handle_event(event)
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        if self.state == GameState.MAIN_MENU:
+                            self.running = False
+                            break
+                    self.states[self.state].handle_event(event)
 
-            if not self.running:
-                break
+                if not self.running:
+                    break
 
-            self.states[self.state].update(dt)
-            self.states[self.state].draw(dt)
-            pygame.display.flip()
+                self.states[self.state].update(deltatime)
+                self.states[self.state].draw(deltatime)
+                pygame.display.flip()
+            pygame.quit()
+        except KeyboardInterrupt as e:
+            pass
+        except BaseException as e:
+            print(e)
+            exit()
 
-        pygame.quit()

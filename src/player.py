@@ -20,12 +20,30 @@ class Player:
         self.target_py = self.py
         self.next_dir = None
         self.current_dir = None
-
-        self.player_images = [
-            "assets/player_images/1.png",
-            "assets/player_images/2.png",
-            "assets/player_images/3.png",
-            "assets/player_images/4.png",
+        # left right bottom top
+        self.image_right = [
+            "assets/player_images/right1.png",
+            "assets/player_images/right2.png",
+            "assets/player_images/right3.png",
+            "assets/player_images/right4.png",
+        ]
+        self.image_left = [
+            "assets/player_images/left1.png",
+            "assets/player_images/left2.png",
+            "assets/player_images/left3.png",
+            "assets/player_images/left4.png",
+        ]
+        self.image_bottom = [
+            "assets/player_images/bottom1.png",
+            "assets/player_images/bottom2.png",
+            "assets/player_images/bottom3.png",
+            "assets/player_images/bottom4.png",
+        ]
+        self.image_top = [
+            "assets/player_images/top1.png",
+            "assets/player_images/top2.png",
+            "assets/player_images/top3.png",
+            "assets/player_images/top4.png",
         ]
         self.var = 0
         self.index = 0
@@ -95,23 +113,8 @@ class Player:
             return True
         return False
 
-    def draw(self, screen, player_png):
+    def draw_image(self, screen, player_png):
         self.spirit = pygame.image.load(player_png)
-        self.spirit = pygame.transform.scale(
-            self.spirit,
-            (
-                self.maze.cell_size - self.maze.cell_size // 4,
-                self.maze.cell_size - self.maze.cell_size // 4,
-            ),
-        )
-        if self.current_dir == 2:
-            pass
-        elif self.current_dir == 1:
-            self.spirit = pygame.transform.rotate(self.spirit, 90)
-        elif self.current_dir == 4:
-            self.spirit = pygame.transform.rotate(self.spirit, 270)
-        elif self.current_dir == 8:
-            self.spirit = pygame.transform.flip(self.spirit, True, True)
         screen.blit(
             self.spirit,
             (
@@ -120,11 +123,25 @@ class Player:
             )
         )
 
-    def draw_and_switch(self, screen, deltatime):
+    def draw_and_switch(self, screen, deltatime, images):
         self.var += deltatime
         if self.var >= 0.1:
             self.var = 0
-            self.index = (self.index + 1) % len(self.player_images)
-            self.draw(screen, self.player_images[self.index])
+            self.index = (self.index + 1) % len(images)
+            self.draw_image(screen, images[self.index])
         else:
-            self.draw(screen, self.player_images[self.index])
+            self.draw_image(screen, images[self.index])
+
+    def draw(self, screen, deltatime):
+        if self.current_dir == 1:
+            self.draw_and_switch(screen, deltatime, self.image_top)
+        elif self.current_dir == 4:
+            self.draw_and_switch(screen, deltatime, self.image_bottom)
+        elif self.current_dir == 8:
+            self.draw_and_switch(screen, deltatime, self.image_left)
+        elif self.current_dir == 2:
+            self.draw_and_switch(screen, deltatime, self.image_right)
+        else:
+            self.draw_and_switch(screen, deltatime, self.image_right)
+
+

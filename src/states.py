@@ -44,7 +44,7 @@ class BaseState:
 class MainMenuState(BaseState):
     def __init__(self, game):
         super().__init__(game)
-        self.options = ["Start", "Credits", "Instructions", "leaderboard", "Cheat Mode", "Quit"]
+        self.options = ["Start", "Credits", "Instructions", "Leaderboard", "Cheat Mode", "Quit"]
         self.index = 0
 
     def on_enter(self):
@@ -66,7 +66,7 @@ class MainMenuState(BaseState):
                 self.game.change_state(GameState.CREDITS)
             elif choice == "Instructions":
                 self.game.change_state(GameState.INSTRUCTIONS)
-            elif choice == "leaderboard":
+            elif choice == "Leaderboard":
                 self.game.change_state(GameState.LEADERBOARD)
             elif choice == "Cheat Mode":
                 self.game.change_state(GameState.CHEAT_MODE)
@@ -352,7 +352,7 @@ class PlayingState(BaseState):
         self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank)
         self.maze.draw(self.game.screen)
         try:
-            self.player.draw_and_switch(self.game.screen, deltatime)
+            self.player.draw(self.game.screen, deltatime)
             for ghost, color in zip(self.ghosts, GHOST_COLORS):
                 ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
         except FileNotFoundError as e:

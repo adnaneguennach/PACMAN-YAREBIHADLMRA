@@ -157,14 +157,6 @@ class Ghost:
 
     def draw_ghost(self, screen, ghost_png):
         self.spirite = pygame.image.load(ghost_png)
-
-        size = self.maze.cell_size - self.maze.cell_size // 4
-
-        self.spirite = pygame.transform.scale(
-            self.spirite,
-            (size, size)
-        )
-
         screen.blit(
             self.spirite,
             (

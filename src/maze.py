@@ -45,11 +45,11 @@ class Maze:
             for j in range(self.height)
         ]
         self.pacgum_img = pygame.image.load(
-            os.path.join("assets/pacgum", "pacgum.png")
+            "assets/pacgum/pacgum.png"
         )
 
         self.super_pacgum_img = pygame.image.load(
-            os.path.join("assets/pacgum", "super_pacgum.png")
+            "assets/pacgum/super_pacgum.png"
         )
         self.hud_size = 40
         try:

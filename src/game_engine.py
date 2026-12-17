@@ -80,7 +80,12 @@ class GameEngine:
             GameState.CHEAT_MODE: TextScreenState(
                 self,
                 "CHEAT MODE",
-                ["I: Invincible", "K: Speed +1", "L: Speed -1", "N: Next level"],
+                [
+                    "I: Invincible",
+                    "K: Speed +1",
+                    "L: Speed -1",
+                    "N: Next level"
+                ],
             ),
             GameState.PLAYING: PlayingState(self),
             GameState.PAUSE: PauseState(self),
@@ -130,18 +135,18 @@ class GameEngine:
 
     def config_adapter(self):
         self.highscore_filename = self.config.get(
-            "highscore_filename", "leaderboard.json")
+            "highscore_filename", "leaderboard.json"
+        )
         self.seed = self.config.get("seed", 42)
         self.points_per_pacgum = self.config.get("points_per_pacgum", 10)
-        self.points_per_super_pacgum = self.config.get(
-            "points_per_super_pacgum", 50)
+        self.points_per_super_pacgum = self.config.get("points_per_super_pacgum", 50)
         self.points_per_ghost = self.config.get("points_per_ghost", 200)
         self.mount_lives = self.config.get("lives", 3)
         self.lives = self.config.get("lives", 3)
         self.player_speed = self.config.get("player_speed", 5)
         self.ghost_speed = self.config.get("ghost_speed", 4)
         self.levels = self.config.get("levels", [{"width": 10, "height": 10}])
-        self.level_max_time = self.config.get("level_max_time", 30)
+        self.level_max_time = self.config.get("level_max_time", 120)
 
     def change_state(self, new_state: GameState):
         self.state = new_state

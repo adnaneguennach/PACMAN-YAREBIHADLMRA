@@ -20,7 +20,6 @@ class Player:
         self.target_py = self.py
         self.next_dir = None
         self.current_dir = None
-        # left right bottom top
         self.image_right = [
             "assets/player_images/right1.png",
             "assets/player_images/right2.png",
@@ -143,5 +142,3 @@ class Player:
             self.draw_and_switch(screen, deltatime, self.image_right)
         else:
             self.draw_and_switch(screen, deltatime, self.image_right)
-
-

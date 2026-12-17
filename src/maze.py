@@ -139,14 +139,14 @@ class Maze:
             rect = self.super_pacgum_img.get_rect(center=(center_x, center_y))
             screen.blit(self.super_pacgum_img, rect)
 
-    def _render_hud(self, screen, score, lives, level, time):
+    def _render_hud(self, screen, score, lives, level, time, level_max_time):
         if not hasattr(self, "font"):
             pygame.font.init()
         self.font = pygame.font.SysFont(None, 36)
 
         start_pointx = self.offset_x
         start_pointy = self.offset_y - self.hud_size
-        time_integer = int(time)
+        time_integer = int(level_max_time - time)
         hud_string = (
             f"Score: {score}          Lives: {lives}          Level: {level + 1}          time: {time_integer}"
         )

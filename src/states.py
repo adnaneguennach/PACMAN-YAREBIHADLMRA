@@ -350,7 +350,7 @@ class PlayingState(BaseState):
 
     def draw(self, deltatime):
         self.game.screen.fill("black")
-        self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank, self.time)
+        self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank, self.time, self.game.level_max_time)
         self.maze.draw(self.game.screen)
         self.time += deltatime
         if self.time >= self.game.level_max_time:

@@ -1,6 +1,7 @@
 CONFIG ?= config.json
+LINT_TOOLS = --with flake8 --with mypy
 
-.PHONY: install run debug clean lint lint-strict package
+.PHONY: install run debug clean lint package
 
 install:
 	uv sync
@@ -17,8 +18,8 @@ clean:
 		-not -path "./.venv/*" -prune -exec rm -rf {} +
 
 lint:
-	uv run flake8 .
-	uv run mypy . --warn-return-any --warn-unused-ignores \
+	uv run $(LINT_TOOLS) flake8 .
+	uv run $(LINT_TOOLS) mypy . --warn-return-any --warn-unused-ignores \
 		--ignore-missing-imports --disallow-untyped-defs \
 		--check-untyped-defs
 

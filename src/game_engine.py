@@ -1,7 +1,6 @@
 """The game engine: configuration, highscores, main loop."""
 
 import json
-import os
 from typing import Any, Dict, List
 
 import pygame
@@ -9,6 +8,7 @@ import pygame
 from src.config import ConfigParser
 from src.states import (
     FPS,
+    MAX_NAME_LENGTH,
     BaseState,
     EndScreenState,
     GameState,
@@ -18,6 +18,18 @@ from src.states import (
     PlayingState,
     TextScreenState,
 )
+
+
+# --- ADDED: highscore name rule (letters, digits, spaces; 10 chars) ---
+def clean_name(name: Any) -> str:
+    """Keep only letters, digits and spaces, at most 10 characters."""
+    if not isinstance(name, str):
+        return ""
+    kept = "".join(
+        c for c in name if c.isascii() and (c.isalnum() or c == " ")
+    )
+    return kept.strip()[:MAX_NAME_LENGTH]
+# --- END ADDED ---
 
 
 class LeaderboardManager:
@@ -32,28 +44,42 @@ class LeaderboardManager:
         self.entries: List[Dict[str, Any]] = self.load()
 
     def load(self) -> List[Dict[str, Any]]:
-        """Read the file; return an empty list if it is unusable."""
-        if not os.path.exists(self.filepath):
-            return []
+        """Read the file; invalid entries are dropped, never fatal."""
         try:
             with open(self.filepath, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            ranked: List[Dict[str, Any]] = sorted(
-                data, key=lambda x: x["score"], reverse=True
-            )
-            return ranked[: self.max_entries]
-        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        except (OSError, ValueError):
             return []
+        # --- ADDED: keep only entries with a valid name and score ---
+        if not isinstance(data, list):
+            return []
+        entries: List[Dict[str, Any]] = []
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            score = item.get("score")
+            name = clean_name(item.get("name"))
+            if (isinstance(score, int) and not isinstance(score, bool)
+                    and score >= 0 and name):
+                entries.append({"name": name, "score": score})
+        entries.sort(key=lambda x: x["score"], reverse=True)
+        return entries[: self.max_entries]
+        # --- END ADDED ---
 
     def add_score(self, name: str, score: int) -> None:
         """Insert a score, keep the best ones and save the file."""
-        clean_name = (name or "").strip()[:12] or "PLAYER"
-        self.entries.append({"name": clean_name, "score": int(score)})
+        # --- ADDED: sanitised name, non-negative score, safe saving ---
+        entry_name = clean_name(name) or "PLAYER"
+        self.entries.append({"name": entry_name, "score": max(0, int(score))})
         self.entries.sort(key=lambda x: x["score"], reverse=True)
         self.entries = self.entries[: self.max_entries]
 
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(self.entries, f, indent=2)
+        try:
+            with open(self.filepath, "w", encoding="utf-8") as f:
+                json.dump(self.entries, f, indent=2)
+        except OSError as error:
+            print(f"[ERROR] cannot save highscores: {error}")
+        # --- END ADDED ---
 
 
 class GameEngine:

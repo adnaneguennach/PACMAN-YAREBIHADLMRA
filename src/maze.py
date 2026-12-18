@@ -166,6 +166,7 @@ class Maze:
         lives: int,
         level: int,
         time: float,
+        max_level_time: int
     ) -> None:
         """Draw score, lives, level and time above the maze."""
         if not hasattr(self, "font"):
@@ -174,7 +175,7 @@ class Maze:
 
         start_pointx = self.offset_x
         start_pointy = self.offset_y - self.hud_size
-        time_integer = int(time)
+        time_integer = int(max_level_time - time)
         hud_string = (
             f"Score: {score}          Lives: {lives}          "
             f"Level: {level + 1}          time: {time_integer}"

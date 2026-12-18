@@ -1,20 +1,25 @@
-# Team organisation
+# Who did what
 
-README logins: ael-bala, aguennac. Git authors: `adnaneguennach` (Adnane) and `achraf` / `achraf5201` (Achraf).
+There are two of us. We split the project in two halves: Adnane did the rendering, Achraf did the logic.
 
-## Who did what (from the git history)
+## Adnane: rendering
 
-| Member | Main work |
-|--------|-----------|
-| Adnane | Project setup and structure, maze drawing and offsets, rendering, pacgums and super-pacgums, drawing loop, state machine, leaderboard, first Makefile |
-| Achraf | Config parsing and pydantic models, player movement, ghost behaviours (wander, chase, flee, dead), `tools.py`, lives, cheat keys, error handling, level timer, speeds, code cleaning |
+- Project setup and folder structure
+- Drawing the maze and centring it on the screen (offsets)
+- Drawing pacgums and super-pacgums
+- The drawing loop and the HUD
+- The screens and menus (state classes) and the leaderboard screen
+- The first version of the Makefile
 
-Final lint, type hints, docstrings, Makefile and packaging work were done with the help of Claude Code (see the README).
+## Achraf: logic
+
+- Reading and validating the config file (pydantic models)
+- Player movement and collisions with walls
+- Ghost behaviour: wandering, chasing with BFS, running away, going back to the corner when eaten
+- Lives, scoring, power-up timers, level timer, speeds from the config
+- Cheat keys
+- Error handling and cleaning the code
 
 ## How we worked
 
-- Work was split by module (rendering/states vs. player/ghosts/config) and merged through git (`merge my branch to main branch`, 2026-11-19).
-- Shared interfaces (cell/pixel conversion, `Maze` API, state classes) were decided together before coding dependent modules.
-- A review against the subject was done on 2026-12-17.
-
-*Edit this file if the real split of work differs.*
+We each had our own part and merged on git. When one part depended on the other (for example the pixel/cell conversion, which the player, the ghosts and the drawing all use) we agreed on the function names first and then coded our side. At the end we reviewed the whole project against the subject together and added type hints, docstrings, lint fixes, packaging and these documents (with some help from Claude Code, see the README).

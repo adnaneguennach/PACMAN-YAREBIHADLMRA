@@ -14,6 +14,10 @@ from src.tools import Tools
 if TYPE_CHECKING:
     from src.game_engine import GameEngine
 
+# --- ADDED: highscore names are limited to 10 characters ---
+MAX_NAME_LENGTH = 10
+# --- END ADDED ---
+
 FPS = 60
 CELL_SIZE = 40
 GHOST_COLORS = ("red", "pink", "blue", "orange")
@@ -239,8 +243,14 @@ class EndScreenState(BaseState):
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.engine.leaderboard.add_score(self.name, self.engine.score)
                 self.saved = True
-            elif event.unicode.isprintable() and len(self.name) < 12:
+            # --- ADDED: only letters, digits and spaces, max 10 chars ---
+            elif (
+                event.unicode.isascii()
+                and (event.unicode.isalnum() or event.unicode == " ")
+                and len(self.name) < MAX_NAME_LENGTH
+            ):
                 self.name += event.unicode
+            # --- END ADDED ---
         else:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 self.engine.reset_run()

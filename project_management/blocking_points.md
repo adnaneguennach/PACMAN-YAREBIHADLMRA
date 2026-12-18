@@ -1,7 +1,8 @@
-# Blocking points
+# Where we got stuck
 
-- **Ghost movement:** several commits (2026-11-11 → 11-19) were needed to get chase, flee and dead movement working and to fix collisions.
-- **Pixel/cell coordinates:** the cell/pixel conversion had to be redone (2026-11-02 and 11-07) once the maze was centred on the screen.
-- **Code ownership:** part of the code was rewritten (`remove vibe coded parts`, 2026-11-22) so that every member can explain what they submit.
-- **Typing:** mypy could not run until `src/__init__.py` existed, and the engine/state classes referencing each other needed `TYPE_CHECKING` imports to avoid circular imports.
-- **Screen size:** the fixed 40 px cell size needs a large screen for the biggest levels (known limitation).
+- **Ghosts.** This took the longest. Chasing, running away and the dead mode needed many commits (11 to 19 Nov), and collisions were wrong for a while.
+- **Pixels and cells.** The conversion had to be rewritten once the maze was centred on the screen, because the player, the ghosts and the drawing all depend on it.
+- **Code we didn't understand.** At one point part of the code had been generated without us really understanding it. We removed it (commit "remove vibe coded parts") and rewrote it ourselves, because we have to explain everything in the defense.
+- **Config errors.** Our first config code stopped the game on any problem. The subject wants safe defaults and no crash, so we reworked it at the end.
+- **Typing.** mypy would not even start until we added `src/__init__.py`, and the classes that import each other needed `TYPE_CHECKING` imports.
+- **Screen size.** With 40 pixel cells the biggest level only fits on a large screen. We accepted this limit.

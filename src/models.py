@@ -15,9 +15,7 @@ class LevelConfig(BaseModel):
 class Config(BaseModel):
     """Store and validate the Pacman game configuration."""
 
-    # --- ADDED: unknown keys are ignored instead of being fatal ---
     model_config = ConfigDict(extra="ignore")
-    # --- END ADDED ---
 
     highscore_filename: str = Field(default="highscores.json")
     lives: int = Field(ge=1, default=3)

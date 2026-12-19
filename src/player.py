@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from src.game_engine import GameEngine
     from src.ghost import Ghost
 
-ANIMATION_DELAY = 0.1  # seconds between two pictures
+ANIMATION_DELAY = 0.1
 FRAMES_PER_DIRECTION = 4
 
 
@@ -34,7 +34,6 @@ class Player:
         self.target_py = self.py
         self.next_dir: Optional[int] = None
         self.current_dir: Optional[int] = None
-        # 4 pictures per direction, played one after the other (animation)
         self.frames = {
             NORTH: self._load_frames("top"),
             EAST: self._load_frames("right"),
@@ -125,7 +124,6 @@ class Player:
 
     def draw(self, screen: pygame.Surface, deltatime: float) -> None:
         """Draw the player, looking where it goes (right at the start)."""
-        # change picture every ANIMATION_DELAY seconds
         self.animation_timer += deltatime
         if self.animation_timer >= ANIMATION_DELAY:
             self.animation_timer = 0.0

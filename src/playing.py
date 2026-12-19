@@ -14,13 +14,12 @@ from src.tools import Tools
 if TYPE_CHECKING:
     from src.game_engine import GameEngine
 
-CELL_SIZE = 40  # size of one maze cell, in pixels
-GHOST_COLORS = ("red", "pink", "blue", "orange")  # one color per corner
+CELL_SIZE = 40
+GHOST_COLORS = ("red", "pink", "blue", "orange")
 
-# ---- times, in seconds ----
-POWER_DURATION = 6.0     # how long a super-pacgum makes ghosts edible
-GHOSTS_BLINK_AFTER = 4.5  # ghosts start to blink this long after the power
-GHOST_RESPAWN_TIME = 6.0  # an eaten ghost comes back after this
+POWER_DURATION = 6.0
+GHOSTS_BLINK_AFTER = 4.5
+GHOST_RESPAWN_TIME = 6.0
 
 KEY_TO_DIRECTION: Dict[int, int] = {
     pygame.K_UP: NORTH, pygame.K_w: NORTH,
@@ -38,8 +37,6 @@ class PlayingState(BaseState):
         super().__init__(game)
         self.time = 0.0
         self.init_playing(game)
-
-    # ---------------- setting up a level ----------------
 
     def init_playing(self, game: "GameEngine") -> None:
         """Generate the maze of the current level and place everyone."""
@@ -64,8 +61,6 @@ class PlayingState(BaseState):
             for x, y in self.maze.corners
         ]
 
-    # ---------------- keys ----------------
-
     def handle_event(self, event: pygame.event.Event) -> None:
         """Handle the game keys (movement, pause and cheat keys)."""
         if event.type != pygame.KEYDOWN:
@@ -85,8 +80,6 @@ class PlayingState(BaseState):
             self.player.speed = max(1, self.player.speed - 1)
         elif event.key == pygame.K_n:
             self._next_level_or_win(game)
-
-    # ---------------- game logic ----------------
 
     def check_win(self) -> bool:
         """Return True when every pacgum has been eaten."""
@@ -170,8 +163,6 @@ class PlayingState(BaseState):
                 return
         if self.check_win():
             self._next_level_or_win(self.game)
-
-    # ---------------- drawing ----------------
 
     def draw(self, deltatime: float) -> None:
         """Draw the HUD, the maze, the player and the ghosts."""

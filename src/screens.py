@@ -10,29 +10,24 @@ from src.states import MAX_NAME_LENGTH, BaseState, GameState
 if TYPE_CHECKING:
     from src.game_engine import GameEngine
 
-# ---- sizes of the texts ----
 BIG_TITLE = 64
 MEDIUM_TEXT = 36
 SMALL_TEXT = 28
 
-# ---- main menu layout (pixels from the top of the screen) ----
 MENU_TITLE_Y = 100
 MENU_FIRST_ENTRY_Y = 220
 MENU_ENTRY_GAP = 50
 
-# ---- text pages (credits, instructions, cheat mode) ----
 PAGE_LEFT = 60
 PAGE_TITLE_Y = 50
 PAGE_FIRST_LINE_Y = 130
 PAGE_LINE_GAP = 40
 
-# ---- leaderboard ----
 LEADERBOARD_TITLE_Y = 100
-LEADERBOARD_FIRST_ROW_Y = 170  # row number 1 is drawn 40 px below this
+LEADERBOARD_FIRST_ROW_Y = 170
 LEADERBOARD_ROW_GAP = 40
 LEADERBOARD_ROWS = 10
 
-# ---- game over / victory ----
 END_BACKGROUND = (15, 15, 25)
 END_BOX_SIZE = (320, 50)
 END_TOP_SCORES = 5
@@ -209,14 +204,12 @@ class EndScreenState(BaseState):
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.game.leaderboard.add_score(self.name, self.game.score)
                 self.saved = True
-            # --- ADDED: only letters, digits and spaces, max 10 chars ---
             elif (
                 event.unicode.isascii()
                 and (event.unicode.isalnum() or event.unicode == " ")
                 and len(self.name) < MAX_NAME_LENGTH
             ):
                 self.name += event.unicode
-            # --- END ADDED ---
         else:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 self.game.reset_run()

@@ -10,9 +10,7 @@ if TYPE_CHECKING:
 
 FPS = 60
 
-# --- ADDED: highscore names are limited to 10 characters ---
 MAX_NAME_LENGTH = 10
-# --- END ADDED ---
 
 
 class GameState(Enum):

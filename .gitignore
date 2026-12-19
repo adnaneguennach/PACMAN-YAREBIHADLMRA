@@ -10,3 +10,4 @@ wheels/
 
 tests
 .mypy_cache
+highscores.json

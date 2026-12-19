@@ -33,9 +33,16 @@ class LeaderboardManager:
             return []
 
     def add_score(self, name, score):
-        clean_name = (name or "").strip()[:12] or "PLAYER"
-        self.entries.append({"name": clean_name, "score": int(score)})
-        self.entries.sort(key=lambda x: x["score"], reverse=True)
+        clean_name = (name or "").strip()[:10] or "PLAYER"
+        for element in self.entries:
+            if clean_name == element["name"]:
+                element["score"] = max(score, element["score"])
+            else:
+                self.entries.append({"name": clean_name, "score": int(score)})
+
+        if len(self.entries) == 0:
+            self.entries.append({"name": clean_name, "score": int(score)})
+        sorted(self.entries, key=lambda x: x["score"], reverse=True)
         self.entries = self.entries[: self.max_entries]
 
         with open(self.filepath, "w", encoding="utf-8") as f:

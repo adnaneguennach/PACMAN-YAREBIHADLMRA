@@ -8,12 +8,17 @@ import pygame
 
 from src.maze import Maze
 from src.player import Player
+from src.sprites import load_sprite
 from src.tools import Tools
 
 if TYPE_CHECKING:
     from src.game_engine import GameEngine
 
 Cell = Tuple[int, int]
+
+DEAD_IMAGE = "assets/ghost_images/dead.png"
+BLINK_IMAGE = "assets/ghost_images/ghost_return.png"
+SCARED_IMAGE = "assets/ghost_images/powerup.png"
 
 
 class Ghost:
@@ -179,31 +184,18 @@ class Ghost:
         self.eaten = False
         self.player_detectet_in_zone = False
 
-    def draw_ghost(self, screen: pygame.Surface, ghost_png: str) -> None:
-        """Blit one sprite at the ghost's position."""
-        self.spirite = pygame.image.load(ghost_png)
-        screen.blit(
-            self.spirite,
-            (
-                self.px + self.maze.cell_size // 6,
-                self.py + self.maze.cell_size // 6,
-            ),
-        )
-
     def draw(
         self, screen: pygame.Surface, ghost_png: str, player: Player
     ) -> None:
-        """Draw the sprite matching the ghost's current state."""
-        if not player.power and not self.eaten:
+        """Draw the ghost: its own color, scared, blinking or dead."""
+        if self.eaten:
+            image = DEAD_IMAGE
+        elif not player.power:
             image = ghost_png
-
-        elif player.power and not self.eaten:
-            if not self.start_to_return:
-                image = "assets/ghost_images/powerup.png"
-            else:
-                image = "assets/ghost_images/ghost_return.png"
-
+        elif self.start_to_return:
+            image = BLINK_IMAGE
         else:
-            image = "assets/ghost_images/dead.png"
+            image = SCARED_IMAGE
 
-        self.draw_ghost(screen, image)
+        offset = self.maze.sprite_offset
+        screen.blit(load_sprite(image), (self.px + offset, self.py + offset))

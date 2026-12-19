@@ -6,18 +6,15 @@ from typing import Any, Dict, List
 import pygame
 
 from src.config import ConfigParser
-from src.states import (
-    FPS,
-    MAX_NAME_LENGTH,
-    BaseState,
+from src.playing import PlayingState
+from src.screens import (
     EndScreenState,
-    GameState,
     LeaderboardState,
     MainMenuState,
     PauseState,
-    PlayingState,
     TextScreenState,
 )
+from src.states import FPS, MAX_NAME_LENGTH, BaseState, GameState
 
 
 # --- ADDED: highscore name rule (letters, digits, spaces; 10 chars) ---

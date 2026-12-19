@@ -5,14 +5,23 @@ from typing import List, Tuple
 
 import pygame
 
+from src.sprites import load_sprite
+
 NORTH, EAST, SOUTH, WEST = 1, 2, 4, 8
 
 DIRECTIONS = {NORTH: (0, -1), EAST: (1, 0), SOUTH: (0, 1), WEST: (-1, 0)}
 
-SOLID_CELLS = (15, 42)
+SOLID_CELL = 15  # a cell with all 4 walls: drawn as a full block
 
-WALL_THICKNESS = 2
+WALL_THICKNESS = 4
 WALL_COLOR = "blue"
+
+HUD_HEIGHT = 40  # space above the maze for the score line
+HUD_FONT_SIZE = 36
+HUD_SPACE = " " * 10  # space between the items of the score line
+
+PACGUM_IMAGE = "assets/pacgum/pacgum.png"
+SUPER_PACGUM_IMAGE = "assets/pacgum/super_pacgum.png"
 
 Cell = Tuple[int, int]
 
@@ -40,26 +49,21 @@ class Maze:
         ]
         self.center = (self.width // 2, self.height // 2)
 
-        self.super_pacgums = [
-            [1 if (i, j) in self.corners else 0 for i in range(self.width)]
-            for j in range(self.height)
-        ]
+        # 1 = there is a pellet in this cell, 0 = nothing (or already eaten)
+        self.pacgums: List[List[int]] = []
+        self.super_pacgums: List[List[int]] = []
+        for y in range(self.height):
+            pacgum_row = []
+            super_row = []
+            for x in range(self.width):
+                is_corner = (x, y) in self.corners
+                is_solid = walls[y][x] == SOLID_CELL
+                pacgum_row.append(0 if is_corner or is_solid else 1)
+                super_row.append(1 if is_corner else 0)
+            self.pacgums.append(pacgum_row)
+            self.super_pacgums.append(super_row)
 
-        self.pacgums = [
-            [
-                0 if walls[j][i] == 15 or (i, j) in self.corners else 1
-                for i in range(self.width)
-            ]
-            for j in range(self.height)
-        ]
-        self.pacgum_img = pygame.image.load(
-            "assets/pacgum/pacgum.png"
-        )
-
-        self.super_pacgum_img = pygame.image.load(
-            "assets/pacgum/super_pacgum.png"
-        )
-        self.hud_size = 40
+        self.hud_font = pygame.font.SysFont(None, HUD_FONT_SIZE)
         try:
             self._center_on_screen(screen_size)
         except ValueError as e:
@@ -99,6 +103,11 @@ class Maze:
             and self.in_bounds(x + dx, y + dy)
         ]
 
+    @property
+    def sprite_offset(self) -> int:
+        """Sprites are smaller than a cell: shift them to be centered."""
+        return self.cell_size // 6
+
     def cell_to_pixel(self, x: int, y: int) -> Cell:
         """Top-left pixel of a cell."""
         return (
@@ -111,86 +120,69 @@ class Maze:
         self.screen_w, self.screen_h = screen_size
         maze_w = self.width * self.cell_size
         maze_h = self.height * self.cell_size
-        if maze_w >= self.screen_w or maze_h + self.hud_size >= self.screen_h:
+        if maze_w >= self.screen_w or maze_h + HUD_HEIGHT >= self.screen_h:
             raise ValueError("Maze is too large for the screen resolution.")
         self.offset_x = (self.screen_w - maze_w) // 2
-        self.offset_y = ((self.screen_h - maze_h) // 2) + self.hud_size
+        self.offset_y = ((self.screen_h - maze_h) // 2) + HUD_HEIGHT
 
-    def _render_maze(
-        self, cell_value: int, x: int, y: int, screen: pygame.Surface
-    ) -> None:
-        """Draw the walls and the pellet of one cell."""
-        pix, piy = self.cell_to_pixel(x, y)
+    # ---------------- drawing ----------------
 
-        if cell_value == 15:
+    def draw(self, screen: pygame.Surface) -> None:
+        """Draw every cell of the maze."""
+        for y in range(self.height):
+            for x in range(self.width):
+                self._draw_walls(screen, x, y)
+                self._draw_pellet(screen, x, y)
+
+    def _draw_walls(self, screen: pygame.Surface, x: int, y: int) -> None:
+        """Draw the walls of one cell as blue bars."""
+        cell = self.walls[y][x]
+        left, top = self.cell_to_pixel(x, y)
+        size = self.cell_size
+        thick = WALL_THICKNESS
+
+        if cell == SOLID_CELL:
+            pygame.draw.rect(screen, WALL_COLOR, (left, top, size, size))
+        if cell & NORTH:
+            pygame.draw.rect(screen, WALL_COLOR, (left, top, size, thick))
+        if cell & SOUTH:
             pygame.draw.rect(
-                screen,
-                "blue",
-                (pix, piy, self.cell_size, self.cell_size),
+                screen, WALL_COLOR, (left, top + size, size, thick)
             )
-
-        if cell_value & 1:
-            pygame.draw.rect(screen, "blue", (pix, piy, self.cell_size, 4))
-        if cell_value & 4:
+        if cell & EAST:
             pygame.draw.rect(
-                screen,
-                "blue",
-                (pix, piy + self.cell_size, self.cell_size, 4),
+                screen, WALL_COLOR, (left + size, top, thick, size)
             )
+        if cell & WEST:
+            pygame.draw.rect(screen, WALL_COLOR, (left, top, thick, size))
 
-        if cell_value & 2:
-            pygame.draw.rect(
-                screen,
-                "blue",
-                (pix + self.cell_size, piy, 4, self.cell_size),
-            )
-
-        if cell_value & 8:
-            pygame.draw.rect(screen, "blue", (pix, piy, 4, self.cell_size))
-
-        center_x = pix + self.cell_size // 2
-        center_y = piy + self.cell_size // 2
+    def _draw_pellet(self, screen: pygame.Surface, x: int, y: int) -> None:
+        """Draw the pacgum or the super-pacgum of one cell, if any."""
+        left, top = self.cell_to_pixel(x, y)
+        middle = (left + self.cell_size // 2, top + self.cell_size // 2)
 
         if self.pacgums[y][x] == 1:
-            rect = self.pacgum_img.get_rect(center=(center_x, center_y))
-            screen.blit(self.pacgum_img, rect)
-
+            sprite = load_sprite(PACGUM_IMAGE)
         elif self.super_pacgums[y][x] == 1:
-            rect = self.super_pacgum_img.get_rect(center=(center_x, center_y))
-            screen.blit(self.super_pacgum_img, rect)
+            sprite = load_sprite(SUPER_PACGUM_IMAGE)
+        else:
+            return
+        screen.blit(sprite, sprite.get_rect(center=middle))
 
-    def _render_hud(
+    def draw_hud(
         self,
         screen: pygame.Surface,
         score: int,
         lives: int,
         level: int,
-        time: float,
-        max_level_time: int
+        seconds_left: int,
     ) -> None:
-        """Draw score, lives, level and time above the maze."""
-        if not hasattr(self, "font"):
-            pygame.font.init()
-        self.font = pygame.font.SysFont(None, 36)
-
-        start_pointx = self.offset_x
-        start_pointy = self.offset_y - self.hud_size
-        time_integer = int(max_level_time - time)
-        hud_string = (
-            f"Score: {score}          Lives: {lives}          "
-            f"Level: {level + 1}          time: {time_integer}"
-        )
-        text_surface = self.font.render(hud_string, True, (255, 255, 255))
-        screen.blit(text_surface, (start_pointx, start_pointy))
-
-    def draw(self, screen: pygame.Surface) -> None:
-        """Draw every cell of the maze."""
-        for row_index, row in enumerate(self.walls):
-            for col_index, cell_value in enumerate(row):
-                try:
-                    self._render_maze(
-                        cell_value, col_index, row_index, screen
-                    )
-                except ValueError as e:
-                    print(e)
-                    exit()
+        """Write score, lives, level and time above the maze."""
+        text = HUD_SPACE.join([
+            f"Score: {score}",
+            f"Lives: {lives}",
+            f"Level: {level + 1}",
+            f"time: {seconds_left}",
+        ])
+        surface = self.hud_font.render(text, True, (255, 255, 255))
+        screen.blit(surface, (self.offset_x, self.offset_y - HUD_HEIGHT))

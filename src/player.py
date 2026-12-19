@@ -4,17 +4,19 @@ from typing import TYPE_CHECKING, List, Optional
 
 import pygame
 
-from src.maze import Maze
+from src.maze import EAST, NORTH, SOUTH, WEST, Maze
+from src.sprites import load_sprite
 
 if TYPE_CHECKING:
     from src.game_engine import GameEngine
     from src.ghost import Ghost
 
+ANIMATION_DELAY = 0.1  # seconds between two pictures
+FRAMES_PER_DIRECTION = 4
+
 
 class Player:
     """Pac-Man, moving cell by cell through the maze."""
-
-    DIRECTION_ANGLES = {1: 270, 2: 0, 4: 90, 8: 180}
 
     def __init__(self, x: int, y: int, speed: float, maze: Maze) -> None:
         """Place the player on cell (x, y)."""
@@ -32,32 +34,15 @@ class Player:
         self.target_py = self.py
         self.next_dir: Optional[int] = None
         self.current_dir: Optional[int] = None
-        self.image_right = [
-            "assets/player_images/right1.png",
-            "assets/player_images/right2.png",
-            "assets/player_images/right3.png",
-            "assets/player_images/right4.png",
-        ]
-        self.image_left = [
-            "assets/player_images/left1.png",
-            "assets/player_images/left2.png",
-            "assets/player_images/left3.png",
-            "assets/player_images/left4.png",
-        ]
-        self.image_bottom = [
-            "assets/player_images/bottom1.png",
-            "assets/player_images/bottom2.png",
-            "assets/player_images/bottom3.png",
-            "assets/player_images/bottom4.png",
-        ]
-        self.image_top = [
-            "assets/player_images/top1.png",
-            "assets/player_images/top2.png",
-            "assets/player_images/top3.png",
-            "assets/player_images/top4.png",
-        ]
-        self.var = 0.0
-        self.index = 0
+        # 4 pictures per direction, played one after the other (animation)
+        self.frames = {
+            NORTH: self._load_frames("top"),
+            EAST: self._load_frames("right"),
+            SOUTH: self._load_frames("bottom"),
+            WEST: self._load_frames("left"),
+        }
+        self.frame = 0
+        self.animation_timer = 0.0
 
         self.power = False
         self.invesible = False
@@ -130,38 +115,23 @@ class Player:
             return True
         return False
 
-    def draw_image(self, screen: pygame.Surface, player_png: str) -> None:
-        """Blit one sprite at the player's position."""
-        self.spirit = pygame.image.load(player_png)
-        screen.blit(
-            self.spirit,
-            (
-                self.px + self.maze.cell_size // 6,
-                self.py + self.maze.cell_size // 6
-            )
-        )
-
-    def draw_and_switch(
-        self, screen: pygame.Surface, deltatime: float, images: List[str]
-    ) -> None:
-        """Draw the current frame, advancing the animation over time."""
-        self.var += deltatime
-        if self.var >= 0.1:
-            self.var = 0.0
-            self.index = (self.index + 1) % len(images)
-            self.draw_image(screen, images[self.index])
-        else:
-            self.draw_image(screen, images[self.index])
+    @staticmethod
+    def _load_frames(name: str) -> List[pygame.Surface]:
+        """Load the 4 pictures of one direction."""
+        return [
+            load_sprite(f"assets/player_images/{name}{i}.png")
+            for i in range(1, FRAMES_PER_DIRECTION + 1)
+        ]
 
     def draw(self, screen: pygame.Surface, deltatime: float) -> None:
-        """Draw the player facing its current direction."""
-        if self.current_dir == 1:
-            self.draw_and_switch(screen, deltatime, self.image_top)
-        elif self.current_dir == 4:
-            self.draw_and_switch(screen, deltatime, self.image_bottom)
-        elif self.current_dir == 8:
-            self.draw_and_switch(screen, deltatime, self.image_left)
-        elif self.current_dir == 2:
-            self.draw_and_switch(screen, deltatime, self.image_right)
-        else:
-            self.draw_and_switch(screen, deltatime, self.image_right)
+        """Draw the player, looking where it goes (right at the start)."""
+        # change picture every ANIMATION_DELAY seconds
+        self.animation_timer += deltatime
+        if self.animation_timer >= ANIMATION_DELAY:
+            self.animation_timer = 0.0
+            self.frame = (self.frame + 1) % FRAMES_PER_DIRECTION
+
+        direction = self.current_dir or EAST
+        sprite = self.frames[direction][self.frame]
+        offset = self.maze.sprite_offset
+        screen.blit(sprite, (self.px + offset, self.py + offset))

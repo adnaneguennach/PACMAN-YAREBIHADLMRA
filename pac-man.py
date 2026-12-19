@@ -1,23 +1,24 @@
-"""Entry point of the Pac-Man game.
+"""Entry point of the game: ``python3 pac-man.py config.json``."""
 
-Usage:
-    python3 pac-man.py config.json
-"""
-
+import os
 import sys
 
 from src.game_engine import GameEngine
 
 
 class Pacman:
-    """Command-line launcher of the game."""
+    """Launcher of the game."""
 
     def main_loop(self) -> None:
-        """Check the arguments, then create and run the game engine.
-
-        The program exits with a message if the configuration file is not
-        provided or if the game raises an unexpected error.
-        """
+        """Check the command line and run the game."""
+        if getattr(sys, "frozen", False):
+            if len(sys.argv) == 1:
+                sys.argv.append("config.json")
+            else:
+                sys.argv[1:] = [os.path.abspath(a) for a in sys.argv[1:]]
+            os.chdir(
+                getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+            )
         if len(sys.argv) != 2:
             try:
                 raise ValueError("Error: config file not provided\n"

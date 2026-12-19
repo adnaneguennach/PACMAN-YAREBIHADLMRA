@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from src.game_engine import GameEngine
     from src.ghost import Ghost
 
-ANIMATION_DELAY = 0.1
 FRAMES_PER_DIRECTION = 4
 
 
@@ -125,7 +124,7 @@ class Player:
     def draw(self, screen: pygame.Surface, deltatime: float) -> None:
         """Draw the player, looking where it goes (right at the start)."""
         self.animation_timer += deltatime
-        if self.animation_timer >= ANIMATION_DELAY:
+        if self.animation_timer >= 0.1:
             self.animation_timer = 0.0
             self.frame = (self.frame + 1) % FRAMES_PER_DIRECTION
 

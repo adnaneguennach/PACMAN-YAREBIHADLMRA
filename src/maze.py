@@ -49,7 +49,6 @@ class Maze:
         ]
         self.center = (self.width // 2, self.height // 2)
 
-        # 1 = there is a pellet in this cell, 0 = nothing (or already eaten)
         self.pacgums: List[List[int]] = []
         self.super_pacgums: List[List[int]] = []
         for y in range(self.height):
@@ -125,7 +124,6 @@ class Maze:
         self.offset_x = (self.screen_w - maze_w) // 2
         self.offset_y = ((self.screen_h - maze_h) // 2) + HUD_HEIGHT
 
-    # ---------------- drawing ----------------
 
     def draw(self, screen: pygame.Surface) -> None:
         """Draw every cell of the maze."""

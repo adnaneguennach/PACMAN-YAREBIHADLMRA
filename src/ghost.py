@@ -1,18 +1,53 @@
-from src.maze import Maze
-from src.player import Player
-from collections import deque
-from src.tools import Tools
+"""Ghost behaviour: wandering, chasing, fleeing, dying and drawing."""
+
 import random
+from collections import deque
+from typing import TYPE_CHECKING, Deque, List, Optional
+
 import pygame
+
+from src.maze import Cell, Maze
+from src.player import Player
+from src.tools import Tools
+
+if TYPE_CHECKING:
+    from src.game_engine import GameEngine
 
 
 class Ghost:
-    def __init__(self, x, y, speed, maze: Maze):
+    """An enemy ghost living in the maze.
+
+    Attributes:
+        maze: Maze the ghost moves in.
+        x: Current column.
+        y: Current row.
+        px: Current horizontal pixel position.
+        py: Current vertical pixel position.
+        speed: Speed in cells per second.
+        dead_speed: Speed used to go back to the start once eaten.
+        seen: Last cells visited while wandering.
+        range: Cells forming the ghost's detection zone.
+        player_detectet_in_zone: True if the player is in the zone.
+        eaten: True while the ghost is dead.
+        start_to_return: True when the power-up is about to end.
+    """
+
+    def __init__(self, x: int, y: int, speed: float, maze: Maze) -> None:
+        """Create a ghost on a given cell.
+
+        Args:
+            x: Starting column.
+            y: Starting row.
+            speed: Base speed (the ghost walks at half of it).
+            maze: Maze the ghost moves in.
+        """
         self.maze = maze
         self.x = x
         self.y = y
         self.default_x = x
         self.default_y = y
+        self.px: float
+        self.py: float
         self.px, self.py = self.maze.cell_to_pixel(self.x, self.y)
         self.speed = speed / 2
         self.dead_speed = speed * 4
@@ -22,24 +57,31 @@ class Ghost:
         self.target_px = self.px
         self.target_py = self.py
 
-        self.seen = deque()
-        self.range = []
+        self.seen: Deque[Cell] = deque()
+        self.range: List[Cell] = []
 
-        self.player_detectet_in_zone = False
-        self.eaten = False
-        self.start_to_return = False
+        self.player_detectet_in_zone: bool = False
+        self.eaten: bool = False
+        self.start_to_return: bool = False
 
-        self.timer1 = 0
-        self.timer2 = 0
-        self.dead_timer = 0
+        self.timer1: float = 0
+        self.timer2: float = 0
+        self.dead_timer: float = 0
 
-    def move_ghost(self):
+    def move_ghost(self) -> None:
+        """Snap the ghost onto its target cell."""
         self.x = self.target_x
         self.y = self.target_y
         self.px = self.target_px
         self.py = self.target_py
 
-    def set_target(self, x, y):
+    def set_target(self, x: int, y: int) -> None:
+        """Set the next cell the ghost walks to.
+
+        Args:
+            x: Column of the next cell.
+            y: Row of the next cell.
+        """
         nx, ny = self.maze.get_dir(x, y, self.x, self.y)
         self.target_x = self.x + nx
         self.target_y = self.y + ny
@@ -47,7 +89,12 @@ class Ghost:
             self.target_x, self.target_y
         )
 
-    def random_move(self, deltatime):
+    def random_move(self, deltatime: float) -> None:
+        """Wander in the maze, preferring cells not seen recently.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         step = self.speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -74,7 +121,13 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def chassing(self, deltatime, player: Player):
+    def chassing(self, deltatime: float, player: Player) -> None:
+        """Chase the player along the shortest path.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+            player: The player to chase.
+        """
         step = self.speed * self.maze.cell_size * deltatime
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -94,7 +147,16 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def running(self, deltatime, player: Player, game):
+    def running(
+        self, deltatime: float, player: Player, game: "GameEngine"
+    ) -> None:
+        """Run away from the player while the power-up is active.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+            player: The player to flee from.
+            game: Game engine (kept for the caller's convenience).
+        """
         if (self.x, self.y) in self.range:
             step = self.speed * deltatime * self.maze.cell_size
             dx = self.target_px - self.px
@@ -105,10 +167,12 @@ class Ghost:
                 self.move_ghost()
 
                 neighbors = self.maze.reachable_neighbors(self.x, self.y)
-                best_neighbor = None
+                best_neighbor: Optional[Cell] = None
                 best_dist = -1
                 for neighbor in neighbors:
-                    path = Tools.shortest_path(neighbor, (player.x, player.y), self.maze)
+                    path = Tools.shortest_path(
+                        neighbor, (player.x, player.y), self.maze
+                    )
                     if path and len(path) > best_dist:
                         best_dist = len(path)
                         best_neighbor = neighbor
@@ -122,7 +186,12 @@ class Ghost:
                 self.px += (dx / dist) * step
                 self.py += (dy / dist) * step
 
-    def to_start_and_freez(self, deltatime):
+    def to_start_and_freez(self, deltatime: float) -> None:
+        """Walk quickly back to the starting cell after being eaten.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         step = self.dead_speed * deltatime * self.maze.cell_size
         dx = self.target_px - self.px
         dy = self.target_py - self.py
@@ -135,7 +204,10 @@ class Ghost:
                 return
 
             next_move_to_start = Tools.next_step_bfs(
-                (self.x, self.y), (self.default_x, self.default_y), self.maze)
+                (self.x, self.y),
+                (self.default_x, self.default_y),
+                self.maze,
+            )
             if next_move_to_start is None:
                 return
 
@@ -145,7 +217,8 @@ class Ghost:
             self.px += (dx / dist) * step
             self.py += (dy / dist) * step
 
-    def revive(self):
+    def revive(self) -> None:
+        """Bring the ghost back to life on its starting cell."""
         self.x, self.y = self.default_x, self.default_y
         self.px, self.py = self.maze.cell_to_pixel(self.x, self.y)
         self.target_x, self.target_y = self.x, self.y
@@ -155,7 +228,17 @@ class Ghost:
         self.eaten = False
         self.player_detectet_in_zone = False
 
-    def draw_ghost(self, screen, ghost_png):
+    def draw_ghost(self, screen: pygame.Surface, ghost_png: str) -> None:
+        """Draw one sprite of the ghost at its current position.
+
+        Args:
+            screen: Surface to draw on.
+            ghost_png: Path of the image to draw.
+
+        Raises:
+            FileNotFoundError: If the image does not exist.
+            pygame.error: If the image cannot be decoded.
+        """
         self.spirite = pygame.image.load(ghost_png)
         screen.blit(
             self.spirite,
@@ -165,8 +248,16 @@ class Ghost:
             ),
         )
 
-    def draw(self, screen, ghost_png, player: Player):
+    def draw(
+        self, screen: pygame.Surface, ghost_png: str, player: Player
+    ) -> None:
+        """Draw the ghost with the sprite matching its state.
 
+        Args:
+            screen: Surface to draw on.
+            ghost_png: Path of the sprite used in the normal state.
+            player: The player (tells whether the power-up is active).
+        """
         if not player.power and not self.eaten:
             image = ghost_png
 

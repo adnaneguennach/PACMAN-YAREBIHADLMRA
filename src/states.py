@@ -1,17 +1,24 @@
+"""Game states: menus, text screens, gameplay, pause and end screens."""
+
 from enum import Enum
+from typing import TYPE_CHECKING, Dict, List
+
 import pygame
 from mazegenerator import MazeGenerator
 
+from src.ghost import Ghost
 from src.maze import EAST, NORTH, SOUTH, WEST, Maze
 from src.player import Player
 from src.tools import Tools
-from src.ghost import Ghost
+
+if TYPE_CHECKING:
+    from src.game_engine import GameEngine
 
 FPS = 60
 CELL_SIZE = 40
 GHOST_COLORS = ("red", "pink", "blue", "orange")
 
-KEY_TO_DIRECTION = {
+KEY_TO_DIRECTION: Dict[int, int] = {
     pygame.K_UP: NORTH, pygame.K_w: NORTH,
     pygame.K_RIGHT: EAST, pygame.K_d: EAST,
     pygame.K_DOWN: SOUTH, pygame.K_s: SOUTH,
@@ -20,6 +27,8 @@ KEY_TO_DIRECTION = {
 
 
 class GameState(Enum):
+    """Identifiers of the states the game can be in."""
+
     MAIN_MENU = 1
     CREDITS = 2
     INSTRUCTIONS = 3
@@ -32,25 +41,84 @@ class GameState(Enum):
 
 
 class BaseState:
-    def __init__(self, game):
+    """Base class of every game state.
+
+    Attributes:
+        game: The game engine owning the state.
+    """
+
+    def __init__(self, game: "GameEngine") -> None:
+        """Store the game engine.
+
+        Args:
+            game: The game engine owning the state.
+        """
         self.game = game
 
-    def on_enter(self): pass
-    def handle_event(self, event): pass
-    def update(self, deltatime): pass
-    def draw(self, deltatime): pass
+    def on_enter(self) -> None:
+        """Run when the game switches to this state."""
+        pass
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Handle one pygame event.
+
+        Args:
+            event: The event to handle.
+        """
+        pass
+
+    def update(self, deltatime: float) -> None:
+        """Update the state logic.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
+        pass
+
+    def draw(self, deltatime: float) -> None:
+        """Draw the state on the screen.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
+        pass
 
 
 class MainMenuState(BaseState):
-    def __init__(self, game):
+    """The main menu.
+
+    Attributes:
+        options: Labels of the menu entries.
+        index: Index of the selected entry.
+    """
+
+    def __init__(self, game: "GameEngine") -> None:
+        """Create the menu.
+
+        Args:
+            game: The game engine owning the state.
+        """
         super().__init__(game)
-        self.options = ["Start", "Credits", "Instructions", "Leaderboard", "Cheat Mode", "Quit"]
+        self.options: List[str] = [
+            "Start",
+            "Credits",
+            "Instructions",
+            "Leaderboard",
+            "Cheat Mode",
+            "Quit",
+        ]
+        self.index: int = 0
+
+    def on_enter(self) -> None:
+        """Select the first entry when the menu is shown."""
         self.index = 0
 
-    def on_enter(self):
-        self.index = 0
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Move in the menu and trigger the selected entry.
 
-    def handle_event(self, event):
+        Args:
+            event: The event to handle.
+        """
         if event.type != pygame.KEYDOWN:
             return
         if event.key in (pygame.K_UP, pygame.K_w):
@@ -73,7 +141,12 @@ class MainMenuState(BaseState):
             elif choice == "Quit":
                 self.game.running = False
 
-    def draw(self, deltatime):
+    def draw(self, deltatime: float) -> None:
+        """Draw the title and the menu entries.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         screen = self.game.screen
         screen.fill("black")
         w, h = screen.get_size()
@@ -91,18 +164,44 @@ class MainMenuState(BaseState):
 
 
 class TextScreenState(BaseState):
-    def __init__(self, game, title, lines):
+    """A static screen showing a title and some lines of text.
+
+    Attributes:
+        title: Title of the screen.
+        lines: Lines of text displayed under the title.
+    """
+
+    def __init__(
+        self, game: "GameEngine", title: str, lines: List[str]
+    ) -> None:
+        """Create the screen.
+
+        Args:
+            game: The game engine owning the state.
+            title: Title of the screen.
+            lines: Lines of text displayed under the title.
+        """
         super().__init__(game)
         self.title = title
         self.lines = lines
 
-    def handle_event(self, event):
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Go back to the main menu on ESC or BACKSPACE.
+
+        Args:
+            event: The event to handle.
+        """
         if event.type != pygame.KEYDOWN:
             return
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.game.change_state(GameState.MAIN_MENU)
 
-    def draw(self, deltatime):
+    def draw(self, deltatime: float) -> None:
+        """Draw the title and the lines of text.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         screen = self.game.screen
         screen.fill("black")
         f_title = pygame.font.SysFont(None, 48)
@@ -115,13 +214,25 @@ class TextScreenState(BaseState):
 
 
 class LeaderboardState(BaseState):
-    def handle_event(self, event):
+    """The screen listing the best scores."""
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Go back to the main menu on ESC or BACKSPACE.
+
+        Args:
+            event: The event to handle.
+        """
         if event.type != pygame.KEYDOWN:
             return
         if event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.game.change_state(GameState.MAIN_MENU)
 
-    def draw(self, deltatime):
+    def draw(self, deltatime: float) -> None:
+        """Draw the ten best scores.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         screen = self.game.screen
         screen.fill("black")
         w, h = screen.get_size()
@@ -141,21 +252,35 @@ class LeaderboardState(BaseState):
                 color = "yellow" if i == 1 else "white"
                 line = f"{i}. {entry['name']} - {entry['score']}"
                 surf = f_item.render(line, True, color)
-                screen.blit(surf, surf.get_rect(center=(w // 2, 170 + i * 40)))
+                screen.blit(
+                    surf, surf.get_rect(center=(w // 2, 170 + i * 40))
+                )
 
         hint = f_hint.render("ESC / BACKSPACE: Back to menu", True, "gray")
         screen.blit(hint, hint.get_rect(center=(w // 2, h - 60)))
 
 
 class PauseState(BaseState):
-    def handle_event(self, event):
+    """The pause screen, drawn over the frozen game."""
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Resume with P or ESC, go back to the menu with M.
+
+        Args:
+            event: The event to handle.
+        """
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_p, pygame.K_ESCAPE):
                 self.game.change_state(GameState.PLAYING)
             elif event.key == pygame.K_m:
                 self.game.change_state(GameState.MAIN_MENU)
 
-    def draw(self, deltatime):
+    def draw(self, deltatime: float) -> None:
+        """Draw the game and the pause message over it.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         self.game.states[GameState.PLAYING].draw(0)
         font = pygame.font.SysFont(None, 56)
         w, h = self.game.screen.get_size()
@@ -164,7 +289,24 @@ class PauseState(BaseState):
 
 
 class EndScreenState:
-    def __init__(self, engine, title, color):
+    """Game over / victory screen where the player enters a name.
+
+    Attributes:
+        engine: The game engine owning the state.
+        title: Title displayed at the top of the screen.
+        color: Colour of the title.
+        name: Name typed by the player.
+        saved: True once the score has been saved.
+    """
+
+    def __init__(self, engine: "GameEngine", title: str, color: str) -> None:
+        """Create the screen.
+
+        Args:
+            engine: The game engine owning the state.
+            title: Title displayed at the top of the screen.
+            color: Colour of the title.
+        """
         self.engine = engine
         self.title = title
         self.color = color
@@ -174,11 +316,17 @@ class EndScreenState:
         self.name = ""
         self.saved = False
 
-    def on_enter(self):
+    def on_enter(self) -> None:
+        """Reset the typed name when the screen is shown."""
         self.name = ""
         self.saved = False
 
-    def handle_event(self, event):
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Edit the name, save the score, then restart or go to the menu.
+
+        Args:
+            event: The event to handle.
+        """
         if event.type != pygame.KEYDOWN:
             return
 
@@ -186,7 +334,9 @@ class EndScreenState:
             if event.key == pygame.K_BACKSPACE:
                 self.name = self.name[:-1]
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                self.engine.leaderboard.add_score(self.name, self.engine.score)
+                self.engine.leaderboard.add_score(
+                    self.name, self.engine.score
+                )
                 self.saved = True
             elif event.unicode.isprintable() and len(self.name) < 12:
                 self.name += event.unicode
@@ -197,54 +347,99 @@ class EndScreenState:
             elif event.key == pygame.K_ESCAPE:
                 self.engine.change_state(GameState.MAIN_MENU)
 
-    def update(self, dt):
+    def update(self, dt: float) -> None:
+        """Do nothing: this screen has no logic to update.
+
+        Args:
+            dt: Time elapsed since the last frame, in seconds.
+        """
         pass
 
-    def draw(self, dt):
+    def draw(self, dt: float) -> None:
+        """Draw the title, the score and the name prompt or top scores.
+
+        Args:
+            dt: Time elapsed since the last frame, in seconds.
+        """
         screen = self.engine.screen
         w, h = screen.get_size()
         screen.fill((15, 15, 25))
 
         title_surf = self.font_lg.render(self.title, True, self.color)
-        score_surf = self.font_md.render(f"Score: {self.engine.score}", True, (255, 255, 255))
+        score_surf = self.font_md.render(
+            f"Score: {self.engine.score}", True, (255, 255, 255)
+        )
         screen.blit(title_surf, title_surf.get_rect(center=(w // 2, h // 6)))
-        screen.blit(score_surf, score_surf.get_rect(center=(w // 2, h // 6 + 65)))
+        screen.blit(
+            score_surf, score_surf.get_rect(center=(w // 2, h // 6 + 65))
+        )
 
         if not self.saved:
-            prompt = self.font_sm.render("Enter your name and press ENTER:", True, (200, 200, 200))
+            prompt = self.font_sm.render(
+                "Enter your name and press ENTER:", True, (200, 200, 200)
+            )
             screen.blit(prompt, prompt.get_rect(center=(w // 2, h // 2 - 40)))
 
             box = pygame.Rect(0, 0, 320, 50)
             box.center = (w // 2, h // 2 + 10)
             pygame.draw.rect(screen, (255, 255, 255), box, 2, border_radius=6)
 
-            name_surf = self.font_md.render(self.name + "|", True, (255, 220, 0))
+            name_surf = self.font_md.render(
+                self.name + "|", True, (255, 220, 0)
+            )
             screen.blit(name_surf, name_surf.get_rect(center=box.center))
         else:
             header = self.font_md.render("TOP SCORES", True, (255, 220, 0))
             screen.blit(header, header.get_rect(center=(w // 2, h // 3 + 20)))
 
-            for i, entry in enumerate(self.engine.leaderboard.entries[:5], start=1):
+            for i, entry in enumerate(
+                self.engine.leaderboard.entries[:5], start=1
+            ):
                 line = f"{i}. {entry['name']} - {entry['score']}"
                 row = self.font_sm.render(line, True, (255, 255, 255))
-                screen.blit(row, row.get_rect(center=(w // 2, h // 3 + 55 + i * 34)))
+                screen.blit(
+                    row, row.get_rect(center=(w // 2, h // 3 + 55 + i * 34))
+                )
 
-            hint = self.font_sm.render("ENTER: Play Again  |  ESC: Main Menu", True, (170, 170, 170))
+            hint = self.font_sm.render(
+                "ENTER: Play Again  |  ESC: Main Menu", True, (170, 170, 170)
+            )
             screen.blit(hint, hint.get_rect(center=(w // 2, h - 70)))
 
 
 class PlayingState(BaseState):
-    def __init__(self, game):
+    """The gameplay state: maze, player and ghosts.
+
+    Attributes:
+        time: Time elapsed in the current level, in seconds.
+        maze: Maze of the current level.
+        player: The player.
+        ghosts: The four ghosts.
+    """
+
+    def __init__(self, game: "GameEngine") -> None:
+        """Create the state and build the first level.
+
+        Args:
+            game: The game engine owning the state.
+        """
         super().__init__(game)
         self.init_playing(game)
 
-    def init_playing(self, game):
-        self.time = 0
+    def init_playing(self, game: "GameEngine") -> None:
+        """Generate the maze of the current level and place the entities.
+
+        Args:
+            game: The game engine (levels, seed and screen come from it).
+        """
+        self.time: float = 0
         level = game.levels[game.level_rank]
 
         if game.level_rank == 0:
             walls = MazeGenerator(
-                size=(level["width"], level["height"]), perfect=False, seed=game.seed
+                size=(level["width"], level["height"]),
+                perfect=False,
+                seed=game.seed,
             ).maze
         else:
             walls = MazeGenerator(
@@ -253,12 +448,21 @@ class PlayingState(BaseState):
         self.maze = Maze(walls, CELL_SIZE, game.screen.get_size())
         self.revive_player()
 
-    def revive_player(self):
+    def revive_player(self) -> None:
+        """Put the player and the ghosts back on their starting cells."""
         px, py = self.maze.center
         self.player = Player(px, py, self.game.player_speed, self.maze)
-        self.ghosts = [Ghost(x, y, self.game.ghost_speed, self.maze) for x, y in self.maze.corners]
+        self.ghosts: List[Ghost] = [
+            Ghost(x, y, self.game.ghost_speed, self.maze)
+            for x, y in self.maze.corners
+        ]
 
-    def check_win(self):
+    def check_win(self) -> bool:
+        """Tell whether every pellet of the level has been eaten.
+
+        Returns:
+            True if no pacgum and no super pacgum is left.
+        """
         if self.maze is None:
             return False
         total = self.maze.width * self.maze.height
@@ -266,14 +470,24 @@ class PlayingState(BaseState):
         pac_zero = sum(row.count(0) for row in self.maze.pacgums)
         return super_zero == total and pac_zero == total
 
-    def _next_level_or_win(self, game):
+    def _next_level_or_win(self, game: "GameEngine") -> None:
+        """Start the next level, or win if it was the last one.
+
+        Args:
+            game: The game engine.
+        """
         if game.level_rank < len(game.config["levels"]) - 1:
             game.level_rank += 1
             self.init_playing(game)
         else:
             game.change_state(GameState.VICTORY)
 
-    def handle_event(self, event):
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Handle movement keys, pause, menu and cheat keys.
+
+        Args:
+            event: The event to handle.
+        """
         if event.type != pygame.KEYDOWN:
             return
         game = self.game
@@ -292,7 +506,21 @@ class PlayingState(BaseState):
         elif event.key == pygame.K_n:
             self._next_level_or_win(game)
 
-    def _update_ghost(self, deltatime, ghost: Ghost, player: Player, game):
+    def _update_ghost(
+        self,
+        deltatime: float,
+        ghost: Ghost,
+        player: Player,
+        game: "GameEngine",
+    ) -> None:
+        """Update one ghost: collisions, movement and power-up timers.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+            ghost: The ghost to update.
+            player: The player.
+            game: The game engine.
+        """
         Tools.check_player_in_zone(ghost, player)
 
         if ghost.eaten:
@@ -339,7 +567,12 @@ class PlayingState(BaseState):
             ghost.timer1 = 0.0
             ghost.timer2 = 0.0
 
-    def update(self, deltatime):
+    def update(self, deltatime: float) -> None:
+        """Update the player, the ghosts and check for a win.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         self.player.update(deltatime, self.game, self.ghosts)
         for ghost in self.ghosts:
             self._update_ghost(deltatime, ghost, self.player, self.game)
@@ -348,9 +581,24 @@ class PlayingState(BaseState):
         if self.check_win():
             self._next_level_or_win(self.game)
 
-    def draw(self, deltatime):
+    def draw(self, deltatime: float) -> None:
+        """Draw the HUD, the maze, the player and the ghosts.
+
+        The game is over when the level time limit is reached. The program
+        exits with a message if a sprite cannot be loaded.
+
+        Args:
+            deltatime: Time elapsed since the last frame, in seconds.
+        """
         self.game.screen.fill("black")
-        self.maze._render_hud(self.game.screen, self.game.score, self.game.lives, self.game.level_rank, self.time, self.game.level_max_time)
+        self.maze._render_hud(
+            self.game.screen,
+            self.game.score,
+            self.game.lives,
+            self.game.level_rank,
+            self.time,
+            self.game.level_max_time,
+        )
         self.maze.draw(self.game.screen)
         self.time += deltatime
         if self.time >= self.game.level_max_time:
@@ -359,7 +607,11 @@ class PlayingState(BaseState):
         try:
             self.player.draw(self.game.screen, deltatime)
             for ghost, color in zip(self.ghosts, GHOST_COLORS):
-                ghost.draw(self.game.screen, f"assets/ghost_images/{color}.png", self.player)
-        except FileNotFoundError as e:
+                ghost.draw(
+                    self.game.screen,
+                    f"assets/ghost_images/{color}.png",
+                    self.player,
+                )
+        except (FileNotFoundError, pygame.error) as e:
             print(e)
             exit()

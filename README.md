@@ -58,7 +58,7 @@ Scores are saved in a JSON file when the player enters a name at the end of a ga
 
 ## Maze Generation
 
-We use the `mazegenerator` package (`mazegenerator-2.1.0-py3-none-any.whl`) without modifying it. In `src/states.py` we call `MazeGenerator(size=(w, h), perfect=False, seed=...)` and read its `.maze` grid. `perfect=False` gives loops, which is what Pac-Man needs. Level 1 uses the `seed` from the config, the next levels are random. Each cell is a number where the bits mean a wall: 1 north, 2 east, 4 south, 8 west.
+We use the `mazegenerator` package (`mazegenerator-2.1.0-py3-none-any.whl`) without modifying it. In `src/playing.py` we call `MazeGenerator(size=(w, h), perfect=False, seed=...)` and read its `.maze` grid. `perfect=False` gives loops, which is what Pac-Man needs. Level 1 uses the `seed` from the config, the next levels are random. Each cell is a number where the bits mean a wall: 1 north, 2 east, 4 south, 8 west.
 
 ## Implementation
 
@@ -66,7 +66,7 @@ We use the `mazegenerator` package (`mazegenerator-2.1.0-py3-none-any.whl`) with
 - **Ghosts:** they wander randomly. When the player gets close they chase using BFS (shortest path). When the player is powered up they run away. An eaten ghost goes back to its corner and comes back after 6 seconds.
 - **Power-up:** lasts 6 seconds.
 - **Rendering:** `pygame`, fullscreen, cells of 40 pixels, 60 FPS. The HUD shows score, lives, level and remaining time.
-- **States:** each screen (menu, playing, pause, game over, victory, leaderboard) is a small class in `src/states.py`.
+- **States:** each screen is a small class: the menus, pause, game over, victory and leaderboard are in `src/screens.py`, the game itself is in `src/playing.py`.
 - **Code quality:** flake8 clean, type hints checked by mypy, docstrings everywhere.
 
 ## General Software Architecture
@@ -80,7 +80,11 @@ src/
   config.py         reads and checks the config file
   models.py         pydantic models for the config
   game_engine.py    main loop, highscores
-  states.py         menus, game, pause, end screens
+  states.py         list of screens and their base class
+  screens.py        menu, text pages, leaderboard, pause, game end
+  playing.py        the game: level, keys, collisions, timer
+  drawing.py        helpers to write text
+  sprites.py        loads each image once
   maze.py           maze grid, pellets, drawing, HUD
   player.py         the player
   ghost.py          the ghosts

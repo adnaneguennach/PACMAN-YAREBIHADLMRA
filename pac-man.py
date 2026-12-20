@@ -14,10 +14,8 @@ class Pacman:
         if getattr(sys, "frozen", False):
             if len(sys.argv) == 1:
                 sys.argv.append("config.json")
-            else:
-                sys.argv[1:] = [os.path.abspath(a) for a in sys.argv[1:]]
             os.chdir(
-                getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+                os.path.dirname(os.path.abspath(__file__))
             )
         if len(sys.argv) != 2:
             try:

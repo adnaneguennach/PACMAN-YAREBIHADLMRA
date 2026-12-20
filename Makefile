@@ -23,4 +23,5 @@ lint:
 		--check-untyped-defs
 
 package:
-	uv run --with pyinstaller pyinstaller --noconfirm pacman.spec
+	uv run pyinstaller pac-man.spec --noconfirm
+	uv run python -m zipfile -c dist/pac-man-linux.zip dist/pac-man
